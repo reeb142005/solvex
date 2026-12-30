@@ -1,5 +1,17 @@
 # AI usage log
 
-| Date | AI-assisted work | Validation |
-|---|---|---|
-| 2026-12-30 | Created repository guidance in `AGENTS.md` and the `CLAUDE.md` pointer. | Documentation-only; `git diff --check` passed; tests not run. |
+Record actual AI-assisted work here. Do not add entries for work that did not
+occur.
+
+## Tools used
+
+- [Tool name] — [How it was used]
+
+## Usage entries
+
+| Date | Member | Tool | Prompt summary | What the AI produced | What we changed or rejected | How we verified it |
+|---|---|---|---|---|---|---|
+
+## Corrections and failures
+
+Record AI mistakes that were caught and corrected here.
