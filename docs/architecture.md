@@ -14,3 +14,9 @@ equations that still need solving.
 before calling SymPy's parser, converts decimal literals to exact rationals,
 and rejects unsupported symbols and non-finite values. `is_linear()` checks
 the polynomial degree after moving both sides to one side.
+
+`src/solvex/rules.py` defines frozen `Rule` records and pure transformations
+for distributing brackets, combining like terms, clearing fractions, moving
+terms, dividing by a coefficient, and swapping equation sides. Each successor
+includes a human-readable explanation; `move_term` offers a separate successor
+for each misplaced term so search can choose the order.
