@@ -1,0 +1,40 @@
+"""Smoke tests for the Streamlit interface."""
+
+from pathlib import Path
+
+import pytest
+from streamlit.testing.v1 import AppTest
+
+
+APP_PATH = Path(__file__).resolve().parents[1] / "app.py"
+
+
+def test_solve_tab_shows_verified_steps_and_final_answer(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("LLM_API_KEY", "")
+    app = AppTest.from_file(str(APP_PATH)).run()
+
+    app.text_input(key="solve_equation").set_value("2x+3=11")
+    app.button(key="solve_button").click().run()
+
+    assert not app.exception
+    assert app.title[0].value == "SolveX - Every step, verified"
+    assert app.sidebar.toggle[0].disabled
+    assert any("[verified]" in element.value for element in app.success)
+    assert any("Solution: x = 4" in element.value for element in app.success)
+
+
+def test_check_tab_shows_a_wrong_line_and_agent_diagnosis(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("LLM_API_KEY", "")
+    app = AppTest.from_file(str(APP_PATH)).run()
+
+    app.text_input(key="check_equation").set_value("x+3=7")
+    app.text_area(key="student_work").set_value("x=7+3")
+    app.button(key="check_button").click().run()
+
+    assert not app.exception
+    assert any("x=7+3" in element.value for element in app.error)
+    assert any("without changing its sign" in element.value for element in app.error)

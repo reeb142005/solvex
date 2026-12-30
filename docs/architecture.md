@@ -64,3 +64,8 @@ Gemini. Provider, API key, and model are read from `LLM_PROVIDER`,
 template explanations are used; injected clients support offline tests. Model
 responses are checked for new numeric literals, with rejected steps falling
 back to their stored explanations and contributing to the guardrail counter.
+
+`src/solvex/cli.py` provides solve, hint, and student-work checking commands.
+`app.py` provides the matching three-mode Streamlit interface; both route
+requests through `TutorAgent`, which selects the requested search strategy and
+optionally rewords verified solve steps.

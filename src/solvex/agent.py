@@ -1,17 +1,20 @@
 """Orchestrate parsing, solving, verification, hints, and work checking."""
 
-from dataclasses import dataclass, field
+import logging
+from dataclasses import dataclass, field, replace
 from typing import Callable, Literal
 
-from solvex import hints, student_checker
+from solvex import hints, llm, student_checker
 from solvex.parser import ParseError, is_linear, parse_equation
-from solvex.search import SearchResult, solve
+from solvex.search import SearchResult, SearchStrategy, solve
 from solvex.state import EquationState, Status, Step, classify
+from solvex.student_checker import CheckReport
 from solvex.verifier import VerificationReport, verify_result
 
 RequestKind = Literal["solve", "hint", "check"]
 SearchFunction = Callable[..., SearchResult]
 SearchStats = dict[str, int | float | str | bool]
+LOGGER = logging.getLogger(__name__)
 
 
 @dataclass
@@ -22,6 +25,8 @@ class Request:
     equation: str
     hint_level: int = 1
     student_lines: list[str] = field(default_factory=list)
+    strategy: SearchStrategy = "astar"
+    use_llm_explanations: bool = False
 
 
 @dataclass
@@ -36,6 +41,7 @@ class Response:
     verified: bool
     trace: list[str]
     search_stats: SearchStats | None
+    check_report: CheckReport | None = None
 
 
 class TutorAgent:
@@ -159,12 +165,16 @@ class TutorAgent:
                 verified=True,
                 trace=trace,
                 search_stats=None,
+                check_report=report,
             )
 
-        result, report = self._search_and_verify(equation, "astar", trace)
+        result, report = self._search_and_verify(equation, request.strategy, trace)
         if not report.ok:
-            trace.append("A* result failed verification; retrying with BFS.")
-            result, report = self._search_and_verify(equation, "bfs", trace)
+            if request.strategy != "bfs":
+                trace.append(
+                    f"{request.strategy.upper()} result failed verification; retrying with BFS."
+                )
+                result, report = self._search_and_verify(equation, "bfs", trace)
 
         if not report.ok:
             trace.append("BFS result failed verification; no steps will be shown.")
@@ -180,12 +190,30 @@ class TutorAgent:
             )
 
         trace.append(f"The {result.strategy.upper()} result was verified.")
+        steps = list(result.path)
+        if request.use_llm_explanations and steps:
+            try:
+                explanations = llm.explain_steps(steps)
+            except llm.LLMConfigurationError as error:
+                LOGGER.warning(
+                    "LLM configuration is invalid; using templates: %s", error
+                )
+                trace.append("LLM explanations unavailable; using stored explanations.")
+            else:
+                steps = [
+                    replace(step, explanation=explanation)
+                    for step, explanation in zip(steps, explanations)
+                ]
+                trace.append(
+                    "Optional LLM rewording was requested; verified steps were retained."
+                )
+
         message = self._final_message(equation, result)
         return Response(
             ok=True,
             kind=request.kind,
             status=result.status,
-            steps=list(result.path),
+            steps=steps,
             message=message,
             verified=True,
             trace=trace,
