@@ -37,6 +37,16 @@ def _hint_goal(rule_name: str, explanation: str) -> str:
         return "Get x by itself."
     if rule_name == "swap_sides":
         return "Put the side containing x on the left."
+    if rule_name == "move_all_terms_left":
+        return "Rewrite the quadratic with zero on the right."
+    if rule_name == "factor_quadratic":
+        return "Look for two factors whose product gives the quadratic."
+    if rule_name == "zero_product_property":
+        return "Set each factor equal to zero to find every root."
+    if rule_name == "quadratic_discriminant":
+        return "Find the discriminant to learn how many real roots there are."
+    if rule_name == "quadratic_formula":
+        return "Use the quadratic formula to find all real roots."
     return "Think about the next equivalent transformation."
 
 
@@ -66,6 +76,13 @@ def _format_complete_solution(result: SearchResult) -> str:
         )
     final_state = result.path[-1].after
     if result.status is Status.SOLVED:
+        if final_state.solutions is not None:
+            roots = ", ".join(str(root) for root in final_state.solutions)
+            if len(final_state.solutions) == 1:
+                lines.append(f"Solution: {final_state.var} = {roots}")
+            else:
+                lines.append(f"Solutions: {final_state.var} = {{{roots}}}")
+            return "\n".join(lines)
         value = (
             final_state.rhs
             if final_state.lhs == final_state.var

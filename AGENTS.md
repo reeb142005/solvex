@@ -3,9 +3,10 @@
 ## Project summary
 
 SolveX is a verified, step-by-step algebra tutor. It solves supported linear
-equations with its own transformation rules and search, checks each step, and
-can provide hints or diagnose a student's work. An optional LLM may only
-reword steps after verification.
+and quadratic equations with its own transformation rules and search, checks
+each step and the complete quadratic root set, and can provide hints or
+diagnose a student's work. An optional LLM may only reword steps after
+verification.
 
 ## Repository structure
 

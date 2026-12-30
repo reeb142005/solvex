@@ -27,7 +27,9 @@ class VerificationReport:
 
 
 def _real_solutions(state: EquationState) -> sympy.Set:
-    """Return the real solution set of an equation."""
+    """Return the proposed exact roots, or solve an ordinary equation."""
+    if state.solutions is not None:
+        return sympy.FiniteSet(*state.solutions)
     return sympy.solveset(
         state.lhs - state.rhs,
         state.var,
@@ -137,7 +139,21 @@ def verify_result(
 
     if result.status is Status.SOLVED:
         value = _solution_value(final_state)
-        if value is None:
+        if final_state.solutions is not None:
+            proposed = _real_solutions(final_state)
+            actual = _real_solutions(original)
+            if proposed == actual and all(
+                check_solution(original, root) for root in final_state.solutions
+            ):
+                final_ok = True
+            else:
+                lost_solutions = actual - proposed
+                added_solutions = proposed - actual
+                messages.append(
+                    "The final quadratic root set does not match the original "
+                    f"equation (lost: {lost_solutions}; added: {added_solutions})."
+                )
+        elif value is None:
             messages.append("The result says SOLVED but its final state is not x = value.")
         elif classify(final_state) is not Status.SOLVED:
             messages.append("The final state is not classified as a solved equation.")
@@ -150,10 +166,19 @@ def verify_result(
     elif result.status is Status.NO_SOLUTION:
         if classify(final_state) is not Status.NO_SOLUTION:
             messages.append("The final state does not establish that there is no solution.")
-        elif _real_solutions(original) == sympy.S.EmptySet:
+        elif (
+            final_state.solutions == ()
+            and _real_solutions(original) == sympy.S.EmptySet
+        ) or (
+            final_state.solutions is None
+            and _real_solutions(original) == sympy.S.EmptySet
+        ):
             final_ok = True
         else:
-            messages.append("The original equation has real solutions; NO_SOLUTION is incorrect.")
+            messages.append(
+                "The original equation has real solutions, or the final quadratic "
+                "root set did not establish that it has none."
+            )
     elif result.status is Status.INFINITE:
         if classify(final_state) is not Status.INFINITE:
             messages.append(
@@ -168,7 +193,11 @@ def verify_result(
     else:
         messages.append("The search result is UNSOLVED and has no verified final answer.")
 
-    if not final_ok and not any(message.startswith("The result says") for message in messages):
+    if not final_ok and not any(
+        message.startswith("The result says")
+        or message.startswith("The final quadratic root set")
+        for message in messages
+    ):
         if result.status in (Status.SOLVED, Status.NO_SOLUTION, Status.INFINITE):
             messages.append(f"The reported status {result.status.name} was not verified.")
 

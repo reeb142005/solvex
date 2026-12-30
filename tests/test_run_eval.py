@@ -33,6 +33,9 @@ def test_quick_mode_writes_results_summary_and_three_charts(
         "llm_only",
     }
     assert len({row["problem_id"] for row in rows}) == 15
+    assert {
+        row["difficulty"] for row in rows
+    } == {"easy", "medium", "hard", "quadratic", "special"}
     for solver in ("astar", "bfs", "fixed_order"):
         assert all(
             row["unverified_outputs_shown"] == "0"
@@ -43,6 +46,13 @@ def test_quick_mode_writes_results_summary_and_three_charts(
         row["nodes_expanded"] != ""
         for row in rows
         if row["solver"] in ("astar", "bfs")
+    )
+    assert all(
+        row["answer_correct"] == "1"
+        and row["unverified_outputs_shown"] == "0"
+        for row in rows
+        if row["solver"] in ("astar", "bfs", "fixed_order")
+        and row["difficulty"] == "quadratic"
     )
     assert all(
         row["nodes_expanded"] == ""

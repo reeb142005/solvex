@@ -117,6 +117,61 @@ def test_verify_result_confirms_no_solution_and_infinite_statuses() -> None:
     assert infinite_report.final_ok
 
 
+@pytest.mark.parametrize(
+    ("text", "expected_status", "expected_roots"),
+    [
+        ("x^2-2=0", Status.SOLVED, (-sympy.sqrt(2), sympy.sqrt(2))),
+        ("x^2-2x+1=0", Status.SOLVED, (sympy.Integer(1),)),
+        ("x^2+1=0", Status.NO_SOLUTION, ()),
+    ],
+)
+def test_verify_result_checks_the_complete_quadratic_root_set(
+    text: str,
+    expected_status: Status,
+    expected_roots: tuple[sympy.Expr, ...],
+) -> None:
+    original = parse_equation(text)
+    result = solve(original)
+
+    assert result.status is expected_status
+    assert result.path[-1].after.solutions == expected_roots
+    assert verify_result(original, result).ok
+
+
+def test_verifier_rejects_a_quadratic_result_that_loses_a_root() -> None:
+    original = parse_equation("x^2-2=0")
+    incomplete = EquationState(
+        original.lhs,
+        original.rhs,
+        original.var,
+        solutions=(sympy.sqrt(2),),
+    )
+    wrong_step = Step(
+        rule_name="wrong_quadratic_formula",
+        explanation="Only one root is reported.",
+        justification="",
+        before=original,
+        after=incomplete,
+    )
+    result = SearchResult(
+        status=Status.SOLVED,
+        path=[wrong_step],
+        nodes_expanded=1,
+        nodes_generated=2,
+        max_frontier=1,
+        elapsed_ms=0.1,
+        strategy="test",
+        hit_limit=False,
+    )
+
+    report = verify_result(original, result)
+
+    assert not report.ok
+    assert not report.per_step[0].ok
+    assert "lost solutions" in report.per_step[0].reason
+    assert not report.final_ok
+
+
 def test_verify_result_rejects_unsolved_result() -> None:
     original = parse_equation("2x+3=11")
     result = solve(original, max_nodes=0)

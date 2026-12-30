@@ -29,6 +29,8 @@ occur.
 | 2026-12-30 | AI assistant | Pylance MCP, pytest, Copilot coding tools | Implement pure algebra transformation rules and successor generation. | `rules.py`, `tests/test_rules.py`, and rule architecture documentation. | Used SymPy `Integer` values in tests to honor the expression types; prevented term reordering alone from creating combine successors. | Full pytest suite: 47 passed; Pylance diagnostics were clear; source check found no `sympy.solve` or `sympy.solveset` calls in `rules.py`. |
 | 2026-12-31 | AI assistant | VS Code problems, pytest, Copilot coding tools | Implement BFS, A*, and greedy graph search over equation rules. | `search.py`, zero heuristic, search tests, and architecture documentation. | Removed an unused test import and marked the placeholder heuristic argument unused after diagnostics. | Full pytest suite: 68 passed; VS Code problems check reported no errors. |
 
+| 2026-12-31 | AI assistant | pytest, SymPy, matplotlib, Copilot coding tools | Implement quadratic equations as a stretch goal with complete real-root-set verification and separate evaluation. | Quadratic equation rules and discriminant state, exact root-set states, independent root comparison, agent and hint support, 20 seeded root-generated problems, separate evaluation metrics, design decision, docs, and tests. | The fixed-order baseline initially cycled between moving quadratic terms and restoring them; `move_term` is now limited to linear equations and the quadratic baseline prioritizes factor/root completion. Root-set answer formatting is handled separately from ordinary equation parsing. | Full suite: 221 passed. Full evaluation wrote 464 rows; A*, BFS, and fixed-order each scored 20/20 quadratic answers with all 39 quadratic transitions valid; all SolveX unverified-output counts were 0. LLM-only was skipped because no API key was configured. |
+
 ## Corrections and failures
 
 Record AI mistakes that were caught and corrected here.
@@ -61,3 +63,9 @@ Record AI mistakes that were caught and corrected here.
 - The new edge cases exposed that `0x` could be tokenized as the start of a
   hexadecimal literal. The parser now rewrites a leading zero coefficient as
   `0*x`, allowing `0x=0` and `0x=5` to classify correctly.
+- The fixed-order quadratic baseline initially alternated between distributing
+  and refactoring a quadratic. It now avoids applying linear-only term moves
+  to quadratic expressions and prioritizes factoring or the formula path.
+- Quadratic LLM answer normalization initially missed a set written as
+  `x = {r1, r2}`; answer parsing now strips the variable assignment before
+  canonicalizing the exact rational root set.

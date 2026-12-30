@@ -64,13 +64,26 @@ def test_agent_returns_friendly_parse_error() -> None:
 
 
 def test_agent_rejects_non_linear_input() -> None:
-    response = TutorAgent().handle(Request(kind="solve", equation="x^2=4"))
+    response = TutorAgent().handle(Request(kind="solve", equation="x^3=4"))
 
     assert not response.ok
     assert not response.verified
     assert response.status is Status.UNSOLVED
     assert response.steps == []
-    assert "not supported in v1" in response.message
+    assert "linear and quadratic" in response.message
+
+
+def test_agent_solves_quadratic_and_reports_every_verified_root() -> None:
+    response = TutorAgent().handle(Request(kind="solve", equation="x^2-2=0"))
+
+    assert response.ok
+    assert response.verified
+    assert response.status is Status.SOLVED
+    assert response.message == "Solutions: x = {-sqrt(2), sqrt(2)}"
+    assert [step.rule_name for step in response.steps] == [
+        "quadratic_discriminant",
+        "quadratic_formula",
+    ]
 
 
 def test_agent_discards_unverified_steps_after_astar_and_bfs_fail() -> None:

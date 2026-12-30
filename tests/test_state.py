@@ -45,6 +45,32 @@ def test_equation_state_default_variable_and_frozen_fields() -> None:
         step.rule_name = "other"  # type: ignore[misc]
 
 
+def test_quadratic_solution_sets_are_canonical_and_classified() -> None:
+    x = sympy.Symbol("x")
+    positive_roots = EquationState(
+        x**2 - 2,
+        sympy.Integer(0),
+        solutions=(sympy.sqrt(2), -sympy.sqrt(2), sympy.sqrt(2)),
+    )
+    no_roots = EquationState(x**2 + 1, sympy.Integer(0), solutions=())
+
+    assert positive_roots.solutions == (-sympy.sqrt(2), sympy.sqrt(2))
+    assert classify(positive_roots) is Status.SOLVED
+    assert positive_roots.pretty() == "x = {-sqrt(2), sqrt(2)}"
+    assert classify(no_roots) is Status.NO_SOLUTION
+    assert no_roots.pretty() == "x has no real solutions"
+    assert len({positive_roots, positive_roots}) == 1
+
+
+def test_quadratic_solution_metadata_rejects_approximate_or_nonreal_roots() -> None:
+    x = sympy.Symbol("x")
+
+    with pytest.raises(ValueError, match="exact real"):
+        EquationState(x**2 - 2, sympy.Integer(0), solutions=(sympy.Float(1.4),))
+    with pytest.raises(ValueError, match="exact real"):
+        EquationState(x**2 + 1, sympy.Integer(0), solutions=(sympy.I,))
+
+
 @pytest.mark.parametrize(
     ("lhs", "rhs", "expected"),
     [

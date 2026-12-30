@@ -79,6 +79,18 @@ def test_hint_reports_infinite_solutions() -> None:
     assert hint.rule_name is None
 
 
+def test_quadratic_hint_exposes_discriminant_and_complete_root_set() -> None:
+    state = parse_equation("x^2-2=0")
+
+    next_move = get_hint(state, level=1)
+    full_solution = get_hint(state, level=4)
+
+    assert "discriminant" in next_move.text
+    assert next_move.rule_name is None
+    assert "x = {-sqrt(2), sqrt(2)}" in full_solution.text
+    assert "quadratic_discriminant" not in full_solution.text
+
+
 def test_hint_refuses_to_show_unverified_steps(monkeypatch: pytest.MonkeyPatch) -> None:
     original = parse_equation("2x=8")
     wrong_step = Step(

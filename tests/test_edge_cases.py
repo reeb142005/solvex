@@ -19,7 +19,7 @@ from solvex.verifier import check_step
         ("   ", Status.UNSOLVED, False),
         ("π+1=2", Status.UNSOLVED, False),
         ("2x+3", Status.UNSOLVED, False),
-        ("x^2=4", Status.UNSOLVED, False),
+        ("x^3=4", Status.UNSOLVED, False),
         ("1/0 = x", Status.UNSOLVED, False),
         ("!" * 300, Status.UNSOLVED, False),
     ],

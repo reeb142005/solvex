@@ -110,6 +110,9 @@ def test_move_term_does_not_move_non_linear_variable_terms() -> None:
 
     assert not rule.precondition(state)
     assert rule.apply(state) == []
+    quadratic = EquationState(x**2 + 3, sympy.Integer(5))
+    assert not rule.precondition(quadratic)
+    assert rule.apply(quadratic) == []
 
 
 def test_divide_by_coefficient() -> None:
@@ -154,6 +157,77 @@ def test_swap_sides_when_variable_is_only_on_right() -> None:
     assert "variable is on the left" in successors[0][1]
 
 
+def test_move_all_terms_left_sets_quadratic_equal_to_zero() -> None:
+    rule = RULES_BY_NAME["move_all_terms_left"]
+
+    successors = rule.apply(EquationState(x**2, sympy.Integer(4)))
+
+    assert len(successors) == 1
+    assert successors[0][0] == EquationState(x**2 - 4, sympy.Integer(0))
+    assert "right side" in successors[0][1]
+    assert rule.apply(EquationState(x**2, sympy.Integer(0))) == []
+
+
+def test_factor_quadratic_factors_only_integer_factorable_polynomials() -> None:
+    rule = RULES_BY_NAME["factor_quadratic"]
+    factorable = EquationState(x**2 - 5 * x + 6, sympy.Integer(0))
+    not_factorable = EquationState(x**2 - 2, sympy.Integer(0))
+
+    successors = rule.apply(factorable)
+
+    assert len(successors) == 1
+    factored = successors[0][0]
+    assert sympy.expand(factored.lhs) == x**2 - 5 * x + 6
+    assert len(sympy.Mul.make_args(factored.lhs)) == 2
+    assert rule.apply(factored) == []
+    assert not rule.precondition(not_factorable)
+    assert rule.apply(not_factorable) == []
+
+
+def test_zero_product_property_requires_explicit_linear_factors() -> None:
+    rule = RULES_BY_NAME["zero_product_property"]
+    factored = EquationState((x - 2) * (x + 1), sympy.Integer(0))
+    expanded = EquationState(x**2 - x - 2, sympy.Integer(0))
+
+    successors = rule.apply(factored)
+
+    assert len(successors) == 1
+    assert successors[0][0].solutions == (-1, 2)
+    assert "real roots are -1, 2" in successors[0][1]
+    assert not rule.precondition(expanded)
+    assert rule.apply(expanded) == []
+
+
+@pytest.mark.parametrize(
+    ("text", "expected_discriminant", "expected_sign", "expected_roots"),
+    [
+        ("x^2-2=0", 8, "positive", (-sympy.sqrt(2), sympy.sqrt(2))),
+        ("x^2-2x+1=0", 0, "zero", (sympy.Integer(1),)),
+        ("x^2+1=0", -4, "negative", ()),
+    ],
+)
+def test_discriminant_and_quadratic_formula_cover_all_signs(
+    text: str,
+    expected_discriminant: int,
+    expected_sign: str,
+    expected_roots: tuple[sympy.Expr, ...],
+) -> None:
+    from solvex.parser import parse_equation
+
+    state = parse_equation(text)
+    discriminant_rule = RULES_BY_NAME["quadratic_discriminant"]
+    formula_rule = RULES_BY_NAME["quadratic_formula"]
+
+    discriminant_state = discriminant_rule.apply(state)[0][0]
+    formula_state, formula_explanation = formula_rule.apply(discriminant_state)[0]
+
+    assert discriminant_state.discriminant == expected_discriminant
+    assert expected_sign in discriminant_state.pretty()
+    assert formula_state.solutions == expected_roots
+    assert expected_sign in formula_explanation
+    assert formula_rule.apply(state) == []
+
+
 @pytest.mark.parametrize("rule", RULES, ids=lambda rule: rule.name)
 def test_rules_return_no_successors_when_preconditions_fail(rule: Rule) -> None:
     state = EquationState(x, sympy.Integer(2))
@@ -181,6 +255,11 @@ def test_rules_are_frozen_dataclasses_with_justifications() -> None:
         "move_term",
         "divide_by_coefficient",
         "swap_sides",
+        "move_all_terms_left",
+        "factor_quadratic",
+        "zero_product_property",
+        "quadratic_discriminant",
+        "quadratic_formula",
     ]
     assert all(isinstance(rule, Rule) and rule.justification for rule in RULES)
     with pytest.raises(FrozenInstanceError):

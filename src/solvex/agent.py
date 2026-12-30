@@ -5,7 +5,7 @@ from dataclasses import dataclass, field, replace
 from typing import Callable, Literal
 
 from solvex import hints, llm, student_checker
-from solvex.parser import ParseError, is_linear, parse_equation
+from solvex.parser import ParseError, is_supported_equation, parse_equation
 from solvex.search import SearchResult, SearchStrategy, solve
 from solvex.state import EquationState, Status, Step, classify
 from solvex.student_checker import CheckReport
@@ -76,14 +76,19 @@ class TutorAgent:
             )
 
         trace.append("Equation parsed successfully.")
-        if not is_linear(equation):
-            trace.append("Rejected the equation because it is not linear.")
+        if not is_supported_equation(equation):
+            trace.append(
+                "Rejected the equation because its degree or form is unsupported."
+            )
             return Response(
                 ok=False,
                 kind=request.kind,
                 status=Status.UNSOLVED,
                 steps=[],
-                message="This equation is not supported in v1; only linear equations in x are supported.",
+                message=(
+                    "This equation is not supported; SolveX currently supports "
+                    "linear and quadratic equations in x."
+                ),
                 verified=False,
                 trace=trace,
                 search_stats=None,
@@ -252,6 +257,11 @@ class TutorAgent:
         """Format the verified terminal answer."""
         final_state = result.path[-1].after if result.path else equation
         if result.status is Status.SOLVED:
+            if final_state.solutions is not None:
+                roots = ", ".join(str(root) for root in final_state.solutions)
+                if len(final_state.solutions) == 1:
+                    return f"Solution: {final_state.var} = {roots}"
+                return f"Solutions: {final_state.var} = {{{roots}}}"
             value = (
                 final_state.rhs
                 if final_state.lhs == final_state.var

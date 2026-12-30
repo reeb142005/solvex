@@ -10,7 +10,12 @@ from pathlib import Path
 import pytest
 
 from evaluation.generate_problems import generate_problems, write_problems
-from solvex.parser import ParseError, is_linear, parse_equation
+from solvex.parser import (
+    ParseError,
+    is_linear,
+    is_supported_equation,
+    parse_equation,
+)
 from solvex.state import Status, classify
 
 DATASET_PATH = Path(__file__).resolve().parents[1] / "data" / "problems.json"
@@ -19,6 +24,7 @@ _BINARY_OPERATORS = {
     ast.Sub: operator.sub,
     ast.Mult: operator.mul,
     ast.Div: operator.truediv,
+    ast.Pow: operator.pow,
 }
 
 
@@ -50,11 +56,12 @@ def test_checked_in_dataset_has_required_counts_and_expected_answers() -> None:
 
     assert dataset["seed"] == 42
     assert dataset["generator_version"]
-    assert len(problems) == 96
+    assert len(problems) == 116
     assert Counter(problem["difficulty"] for problem in problems) == {
         "easy": 30,
         "medium": 30,
         "hard": 30,
+        "quadratic": 20,
         "special": 6,
     }
     assert Counter(
@@ -83,10 +90,35 @@ def test_checked_in_dataset_has_required_counts_and_expected_answers() -> None:
                 )
                 assert classify(state) is expected_status
             continue
+        if problem["difficulty"] == "quadratic":
+            expected_roots = [Fraction(value) for value in problem["expected"]]
+            assert expected_roots
+            for solution in expected_roots:
+                lhs_text, rhs_text = problem["text"].split("=")
+                lhs = _evaluate_exact(
+                    ast.parse(lhs_text.strip().replace("^", "**"), mode="eval").body,
+                    solution,
+                )
+                rhs = _evaluate_exact(
+                    ast.parse(rhs_text.strip().replace("^", "**"), mode="eval").body,
+                    solution,
+                )
+                assert lhs == rhs, (problem["text"], solution)
+            state = parse_equation(problem["text"])
+            assert is_supported_equation(state)
+            assert not is_linear(state)
+            continue
+
         solution = Fraction(problem["expected"])
         lhs_text, rhs_text = problem["text"].split("=")
-        lhs = _evaluate_exact(ast.parse(lhs_text.strip(), mode="eval").body, solution)
-        rhs = _evaluate_exact(ast.parse(rhs_text.strip(), mode="eval").body, solution)
+        lhs = _evaluate_exact(
+            ast.parse(lhs_text.strip().replace("^", "**"), mode="eval").body,
+            solution,
+        )
+        rhs = _evaluate_exact(
+            ast.parse(rhs_text.strip().replace("^", "**"), mode="eval").body,
+            solution,
+        )
         assert lhs == rhs, problem["text"]
         assert is_linear(parse_equation(problem["text"]))
 

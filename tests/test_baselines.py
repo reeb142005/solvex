@@ -3,10 +3,11 @@
 import pytest
 import sympy
 
-from evaluation.baselines import solve_fixed_order
+from evaluation.baselines import _normalize_llm_answer, solve_fixed_order
 from solvex.parser import parse_equation
 from solvex.search import solve
 from solvex.state import EquationState, Status
+from solvex.verifier import verify_result
 
 
 @pytest.mark.parametrize(
@@ -44,6 +45,41 @@ def test_fixed_order_path_is_longer_than_astar_for_right_side_variable() -> None
     # one extra step compared with swapping first.
     assert fixed_order.status is Status.SOLVED
     assert len(fixed_order.path) > len(a_star.path)
+
+
+@pytest.mark.parametrize(
+    ("text", "expected_status", "expected_roots"),
+    [
+        ("2x^2+8x+6=0", Status.SOLVED, (-3, -1)),
+        ("x^2-2=0", Status.SOLVED, (-sympy.sqrt(2), sympy.sqrt(2))),
+        ("x^2+1=0", Status.NO_SOLUTION, ()),
+    ],
+)
+def test_fixed_order_handles_quadratics(
+    text: str,
+    expected_status: Status,
+    expected_roots: tuple[sympy.Expr, ...],
+) -> None:
+    initial = parse_equation(text)
+    result = solve_fixed_order(initial)
+
+    assert result.status is expected_status
+    assert not result.hit_limit
+    assert verify_result(initial, result).ok
+    assert result.path[-1].after.solutions == expected_roots
+
+
+@pytest.mark.parametrize(
+    ("answer", "expected"),
+    [
+        ("x = {1/2, -3}", "{-3, 1/2}"),
+        ("x = 2 or x = -1", "{-1, 2}"),
+    ],
+)
+def test_llm_answer_normalizes_quadratic_root_sets(
+    answer: str, expected: str
+) -> None:
+    assert _normalize_llm_answer(answer) == (expected, "solved")
 
 
 def test_fixed_order_stops_at_step_limit() -> None:

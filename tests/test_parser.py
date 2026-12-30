@@ -3,7 +3,12 @@
 import pytest
 import sympy
 
-from solvex.parser import ParseError, is_linear, parse_equation
+from solvex.parser import (
+    ParseError,
+    is_linear,
+    is_supported_equation,
+    parse_equation,
+)
 from solvex.state import EquationState
 
 
@@ -66,3 +71,10 @@ def test_is_linear() -> None:
 def test_is_linear_accepts_zero_polynomial() -> None:
     state = EquationState(sympy.Symbol("x"), sympy.Symbol("x"))
     assert is_linear(state)
+
+
+def test_supported_degree_includes_quadratics_but_not_higher_polynomials() -> None:
+    assert is_supported_equation(parse_equation("2x+3=11"))
+    assert is_supported_equation(parse_equation("x^2=4"))
+    assert not is_supported_equation(parse_equation("x^3=4"))
+    assert not is_supported_equation(parse_equation("1/x=2"))

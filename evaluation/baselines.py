@@ -13,6 +13,9 @@ from pathlib import Path
 from time import perf_counter
 from typing import Callable
 
+import sympy
+from sympy.polys.polyerrors import PolynomialError
+
 from solvex.llm import (
     GeminiLLMClient,
     LLMConfigurationError,
@@ -73,7 +76,9 @@ def _make_result(
 ) -> BaselineResult:
     """Convert a SolveX search result to the common benchmark shape."""
     proposed_steps = _step_strings(result.path)
-    step_validity = _measure_step_validity(proposed_steps)
+    step_validity = [
+        check_step(step.before, step.after).ok for step in result.path
+    ]
     verification = verify_result(initial, result)
     if not verification.ok:
         return BaselineResult(
@@ -94,12 +99,15 @@ def _make_result(
     final_state = result.path[-1].after if result.path else initial
     answer = None
     if result.status is Status.SOLVED:
-        value = (
-            final_state.rhs
-            if final_state.lhs == final_state.var
-            else final_state.lhs
-        )
-        answer = str(value)
+        if final_state.solutions is not None:
+            answer = "{" + ", ".join(str(root) for root in final_state.solutions) + "}"
+        else:
+            value = (
+                final_state.rhs
+                if final_state.lhs == final_state.var
+                else final_state.lhs
+            )
+            answer = str(value)
     message = (
         "Search reached its node limit."
         if result.hit_limit
@@ -152,7 +160,34 @@ def solve_fixed_order(
 
     while status is Status.UNSOLVED and len(path) < max_steps:
         next_transition = None
-        for rule in RULES:
+        try:
+            is_quadratic = (
+                sympy.Poly(state.lhs - state.rhs, state.var).degree() == 2
+            )
+        except PolynomialError:
+            is_quadratic = False
+        if is_quadratic:
+            priority = (
+                "zero_product_property",
+                "factor_quadratic",
+                "distribute_brackets",
+                "combine_like_terms",
+                "clear_fractions",
+                "move_all_terms_left",
+                "quadratic_discriminant",
+                "quadratic_formula",
+            )
+            ordered_rules = sorted(
+                RULES,
+                key=lambda rule: (
+                    priority.index(rule.name)
+                    if rule.name in priority
+                    else len(priority)
+                ),
+            )
+        else:
+            ordered_rules = RULES
+        for rule in ordered_rules:
             if not rule.precondition(state):
                 continue
             successors = rule.apply(state)
@@ -301,12 +336,44 @@ def _normalize_llm_answer(answer: str) -> tuple[str | None, str]:
     candidate = normalized
     if "=" in candidate:
         left, right = candidate.split("=", maxsplit=1)
-        if left.strip().lower() == "x":
+        if (
+            left.strip().lower() == "x"
+            and right.strip().startswith("{")
+            and right.strip().endswith("}")
+        ):
             candidate = right.strip()
-        elif right.strip().lower() == "x":
-            candidate = left.strip()
+    explicitly_set = candidate.startswith("{") and candidate.endswith("}")
+    if explicitly_set:
+        candidate = candidate[1:-1]
+    parts = re.split(r",|\bor\b", candidate, flags=re.IGNORECASE)
+    candidates = []
+    for part in parts:
+        part = part.strip()
+        if "=" in part:
+            left, right = part.split("=", maxsplit=1)
+            if left.strip().lower() == "x":
+                part = right.strip()
+            elif right.strip().lower() == "x":
+                part = left.strip()
+        candidates.append(part.strip())
+
+    if len(candidates) > 1 or explicitly_set:
+        try:
+            values = sorted(
+                {Fraction(value.replace(" ", "")) for value in candidates}
+            )
+        except (ValueError, ZeroDivisionError):
+            return normalized or None, "unknown"
+        rendered = ", ".join(
+            str(value.numerator)
+            if value.denominator == 1
+            else f"{value.numerator}/{value.denominator}"
+            for value in values
+        )
+        return "{" + rendered + "}", "solved"
+
     try:
-        value = Fraction(candidate.replace(" ", ""))
+        value = Fraction(candidates[0].replace(" ", ""))
     except (ValueError, ZeroDivisionError):
         return normalized or None, "unknown"
     exact_answer = (

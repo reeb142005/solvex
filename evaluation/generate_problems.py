@@ -6,9 +6,10 @@ import argparse
 import json
 import random
 from fractions import Fraction
+from math import lcm
 from pathlib import Path
 
-GENERATOR_VERSION = "1.0"
+GENERATOR_VERSION = "1.1"
 DEFAULT_SEED = 42
 DEFAULT_OUTPUT = Path(__file__).resolve().parents[1] / "data" / "problems.json"
 
@@ -117,6 +118,72 @@ def _make_hard_problem(rng: random.Random, index: int) -> dict[str, object]:
     }
 
 
+def _format_polynomial_term(coefficient: Fraction, term: str) -> str:
+    """Render one signed polynomial term using exact fraction notation."""
+    magnitude = abs(coefficient)
+    if term and magnitude == 1:
+        rendered = term
+    elif term:
+        rendered = f"{_format_fraction(magnitude)}*{term}"
+    else:
+        rendered = _format_fraction(magnitude)
+    return ("-" if coefficient < 0 else "") + rendered
+
+
+def _format_quadratic(
+    leading: Fraction, linear: Fraction, constant: Fraction
+) -> str:
+    """Render a quadratic polynomial without decimal approximations."""
+    terms = [
+        (leading, "x^2"),
+        (linear, "x"),
+        (constant, ""),
+    ]
+    rendered = ""
+    for coefficient, term in terms:
+        if coefficient == 0:
+            continue
+        value = _format_polynomial_term(coefficient, term)
+        if not rendered:
+            rendered = value
+        elif coefficient < 0:
+            rendered += f" - {value[1:]}"
+        else:
+            rendered += f" + {value}"
+    return rendered or "0"
+
+
+def _make_quadratic_problem(rng: random.Random, index: int) -> dict[str, object]:
+    """Build an integer-coefficient quadratic backwards from exact real roots."""
+    root_pool = tuple(
+        Fraction(numerator, denominator)
+        for numerator in (-3, -2, -1, 0, 1, 2, 3)
+        for denominator in (1, 2, 3)
+    )
+    first_root = rng.choice(root_pool)
+    if index % 5 == 0:
+        second_root = first_root
+    else:
+        second_root = rng.choice(
+            tuple(root for root in root_pool if root != first_root)
+        )
+
+    scale = lcm(first_root.denominator, second_root.denominator) ** 2
+    scale *= rng.choice((1, 2, 3))
+    leading = Fraction(scale)
+    linear = -leading * (first_root + second_root)
+    constant = leading * first_root * second_root
+    text = f"{_format_quadratic(leading, linear, constant)} = 0"
+    expected_roots = sorted({first_root, second_root})
+    return {
+        "id": f"quadratic-{index:03d}",
+        "difficulty": "quadratic",
+        "text": text,
+        "expected": [_format_fraction(root) for root in expected_roots],
+        "expected_status": "solved",
+    }
+
+
 def _special_problems() -> list[dict[str, object]]:
     """Return fixed classification and invalid-input cases."""
     cases = (
@@ -140,13 +207,16 @@ def _special_problems() -> list[dict[str, object]]:
 
 
 def generate_problems(seed: int = DEFAULT_SEED) -> dict[str, object]:
-    """Build 90 uniquely-solvable equations and six special cases."""
+    """Build 90 linear equations, 20 quadratics, and six special cases."""
     rng = random.Random(seed)
     problems = [
         _make_easy_problem(rng, index) for index in range(1, 31)
     ]
     problems.extend(_make_medium_problem(rng, index) for index in range(1, 31))
     problems.extend(_make_hard_problem(rng, index) for index in range(1, 31))
+    problems.extend(
+        _make_quadratic_problem(rng, index) for index in range(1, 21)
+    )
     problems.extend(_special_problems())
     return {
         "seed": seed,

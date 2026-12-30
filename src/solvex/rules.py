@@ -132,6 +132,12 @@ def _is_linear_term(term: sympy.Expr, var: sympy.Symbol) -> bool:
 
 def _terms_to_move(state: EquationState) -> list[tuple[sympy.Expr, bool]]:
     """Find left constants and right linear variable terms to move."""
+    try:
+        if sympy.Poly(state.lhs - state.rhs, state.var).degree() > 1:
+            return []
+    except PolynomialError:
+        return []
+
     terms = [
         (term, True)
         for term in sympy.Add.make_args(state.lhs)
@@ -221,6 +227,272 @@ def _swap_apply(state: EquationState) -> list[tuple[EquationState, str]]:
     return [(next_state, "Swap the sides so the variable is on the left.")]
 
 
+def _quadratic_polynomial(state: EquationState) -> sympy.Poly | None:
+    """Return the exact quadratic polynomial when the equation is set to zero."""
+    if state.rhs != 0 or state.solutions is not None:
+        return None
+    try:
+        polynomial = sympy.Poly(state.lhs, state.var)
+    except PolynomialError:
+        return None
+    if polynomial.degree() != 2 or any(
+        coefficient.is_Rational is not True
+        for coefficient in polynomial.all_coeffs()
+    ):
+        return None
+    return polynomial
+
+
+def _move_all_terms_left_precondition(state: EquationState) -> bool:
+    """Check for a quadratic equation with nonzero terms on the right."""
+    return state.rhs != 0 and _quadratic_polynomial(
+        EquationState(state.lhs - state.rhs, sympy.Integer(0), state.var)
+    ) is not None
+
+
+def _move_all_terms_left_apply(
+    state: EquationState,
+) -> list[tuple[EquationState, str]]:
+    """Move the entire right side of a quadratic equation to the left."""
+    if not _move_all_terms_left_precondition(state):
+        return []
+    return [
+        (
+            EquationState(sympy.expand(state.lhs - state.rhs), sympy.Integer(0), state.var),
+            "Subtract the entire right side from both sides to set the quadratic equal to zero.",
+        )
+    ]
+
+
+def _integer_linear_factors(
+    expression: sympy.Expr, var: sympy.Symbol
+) -> tuple[sympy.Expr, tuple[sympy.Expr, sympy.Expr]] | None:
+    """Factor an integer quadratic into two linear factors, including repeats."""
+    try:
+        polynomial = sympy.Poly(expression, var, domain=sympy.ZZ)
+    except (PolynomialError, sympy.polys.polyerrors.CoercionFailed):
+        return None
+    if polynomial.degree() != 2:
+        return None
+    unit, factors = polynomial.factor_list()
+    linear_factors = []
+    for factor, multiplicity in factors:
+        if factor.degree() != 1:
+            return None
+        linear_factors.extend([factor.as_expr()] * multiplicity)
+    if len(linear_factors) != 2:
+        return None
+    return sympy.Integer(unit), (linear_factors[0], linear_factors[1])
+
+
+def _factor_quadratic_precondition(state: EquationState) -> bool:
+    """Check whether the zeroed quadratic factors into integer linear terms."""
+    polynomial = _quadratic_polynomial(state)
+    return (
+        polynomial is not None
+        and _product_roots(state) is None
+        and _integer_linear_factors(polynomial.as_expr(), state.var) is not None
+    )
+
+
+def _factor_quadratic_apply(
+    state: EquationState,
+) -> list[tuple[EquationState, str]]:
+    """Rewrite a factorable integer quadratic as a product equal to zero."""
+    if not _factor_quadratic_precondition(state):
+        return []
+    polynomial = _quadratic_polynomial(state)
+    if polynomial is None:
+        return []
+    factorization = _integer_linear_factors(polynomial.as_expr(), state.var)
+    if factorization is None:
+        return []
+    unit, factors = factorization
+    factored = sympy.Mul(unit, *factors)
+    return [
+        (
+            EquationState(factored, sympy.Integer(0), state.var),
+            "Factor the quadratic into two linear factors.",
+        )
+    ]
+
+
+def _product_roots(state: EquationState) -> tuple[sympy.Expr, ...] | None:
+    """Extract unique exact real roots from two integer linear factors."""
+    if state.rhs != 0 or state.solutions is not None:
+        return None
+
+    linear_factors = []
+    for factor in sympy.Mul.make_args(state.lhs):
+        if not factor.has(state.var):
+            continue
+        if isinstance(factor, sympy.Pow):
+            base, exponent = factor.as_base_exp()
+            if exponent.is_Integer is not True or exponent < 1:
+                return None
+            try:
+                polynomial = sympy.Poly(base, state.var, domain=sympy.ZZ)
+            except (PolynomialError, sympy.polys.polyerrors.CoercionFailed):
+                return None
+            if polynomial.degree() != 1:
+                return None
+            linear_factors.extend([base] * int(exponent))
+            continue
+        try:
+            polynomial = sympy.Poly(factor, state.var, domain=sympy.ZZ)
+        except (PolynomialError, sympy.polys.polyerrors.CoercionFailed):
+            return None
+        if polynomial.degree() != 1:
+            return None
+        linear_factors.append(factor)
+    if len(linear_factors) != 2:
+        return None
+    roots = []
+    for factor in linear_factors:
+        polynomial = sympy.Poly(factor, state.var)
+        root = sympy.cancel(-polynomial.nth(0) / polynomial.nth(1))
+        if root.is_real is not True:
+            return None
+        if not any(sympy.simplify(root - known) == 0 for known in roots):
+            roots.append(root)
+    roots.sort(key=sympy.default_sort_key)
+    return tuple(roots)
+
+
+def _zero_product_precondition(state: EquationState) -> bool:
+    """Check whether a quadratic is a product of two linear factors equal to 0."""
+    return _product_roots(state) is not None
+
+
+def _zero_product_apply(
+    state: EquationState,
+) -> list[tuple[EquationState, str]]:
+    """Record all real roots yielded by the zero-product property."""
+    roots = _product_roots(state)
+    if roots is None:
+        return []
+    next_state = EquationState(
+        state.lhs,
+        state.rhs,
+        state.var,
+        solutions=roots,
+    )
+    root_text = ", ".join(sympy.sstr(root) for root in roots)
+    if roots:
+        explanation = (
+            "By the zero-product property, set each factor equal to zero; "
+            f"the real roots are {root_text}."
+        )
+    else:
+        explanation = "The zero-product property yields no real roots."
+    return [(next_state, explanation)]
+
+
+def _quadratic_coefficients(
+    state: EquationState,
+) -> tuple[sympy.Expr, sympy.Expr, sympy.Expr] | None:
+    """Return exact rational coefficients a, b, and c for a*x^2+b*x+c=0."""
+    polynomial = _quadratic_polynomial(state)
+    if polynomial is None:
+        return None
+    leading, linear, constant = polynomial.all_coeffs()
+    return leading, linear, constant
+
+
+def _quadratic_discriminant(state: EquationState) -> sympy.Expr | None:
+    """Calculate the exact quadratic discriminant."""
+    coefficients = _quadratic_coefficients(state)
+    if coefficients is None:
+        return None
+    leading, linear, constant = coefficients
+    return sympy.cancel(linear**2 - 4 * leading * constant)
+
+
+def _discriminant_precondition(state: EquationState) -> bool:
+    """Check whether a quadratic needs its explicit discriminant calculation."""
+    return state.discriminant is None and _quadratic_discriminant(state) is not None
+
+
+def _discriminant_apply(
+    state: EquationState,
+) -> list[tuple[EquationState, str]]:
+    """Create an explicit intermediate state recording the discriminant sign."""
+    discriminant = _quadratic_discriminant(state)
+    if discriminant is None or not _discriminant_precondition(state):
+        return []
+    sign = (
+        "positive"
+        if discriminant.is_positive
+        else "zero"
+        if discriminant.is_zero
+        else "negative"
+    )
+    explanation = (
+        f"Compute D = b^2 - 4ac = {sympy.sstr(discriminant)}; "
+        f"the discriminant is {sign}."
+    )
+    next_state = EquationState(
+        state.lhs,
+        state.rhs,
+        state.var,
+        discriminant=discriminant,
+    )
+    return [(next_state, explanation)]
+
+
+def _quadratic_formula_precondition(state: EquationState) -> bool:
+    """Check whether the discriminant has been recorded for a quadratic."""
+    return (
+        state.discriminant is not None
+        and _quadratic_coefficients(state) is not None
+    )
+
+
+def _quadratic_formula_apply(
+    state: EquationState,
+) -> list[tuple[EquationState, str]]:
+    """Apply the exact quadratic formula and retain all real roots."""
+    if not _quadratic_formula_precondition(state):
+        return []
+    coefficients = _quadratic_coefficients(state)
+    if coefficients is None or state.discriminant is None:
+        return []
+    leading, linear, _constant = coefficients
+    discriminant = state.discriminant
+    if discriminant.is_positive:
+        radical = sympy.sqrt(discriminant)
+        roots = (
+            sympy.simplify((-linear - radical) / (2 * leading)),
+            sympy.simplify((-linear + radical) / (2 * leading)),
+        )
+        roots = tuple(sorted(roots, key=sympy.default_sort_key))
+        explanation = (
+            "Since D is positive, the quadratic formula gives two real "
+            f"roots: {', '.join(sympy.sstr(root) for root in roots)}."
+        )
+    elif discriminant.is_zero:
+        root = sympy.simplify(-linear / (2 * leading))
+        roots = (root,)
+        explanation = (
+            f"Since D is zero, the quadratic formula gives the repeated "
+            f"real root {sympy.sstr(root)}."
+        )
+    elif discriminant.is_negative:
+        roots = ()
+        explanation = "Since D is negative, the quadratic has no real roots."
+    else:
+        return []
+
+    next_state = EquationState(
+        state.lhs,
+        state.rhs,
+        state.var,
+        solutions=roots,
+        discriminant=discriminant,
+    )
+    return [(next_state, explanation)]
+
+
 RULES: list[Rule] = [
     Rule(
         name="distribute_brackets",
@@ -268,6 +540,36 @@ RULES: list[Rule] = [
         precondition=_swap_precondition,
         apply=_swap_apply,
         justification="Equality is symmetric: if a=b, then b=a.",
+    ),
+    Rule(
+        name="move_all_terms_left",
+        precondition=_move_all_terms_left_precondition,
+        apply=_move_all_terms_left_apply,
+        justification="Subtracting the same expression from both sides preserves equality.",
+    ),
+    Rule(
+        name="factor_quadratic",
+        precondition=_factor_quadratic_precondition,
+        apply=_factor_quadratic_apply,
+        justification="Factoring rewrites a polynomial as an equal product.",
+    ),
+    Rule(
+        name="zero_product_property",
+        precondition=_zero_product_precondition,
+        apply=_zero_product_apply,
+        justification="A product is zero exactly when at least one factor is zero.",
+    ),
+    Rule(
+        name="quadratic_discriminant",
+        precondition=_discriminant_precondition,
+        apply=_discriminant_apply,
+        justification="The discriminant sign determines the number of real roots.",
+    ),
+    Rule(
+        name="quadratic_formula",
+        precondition=_quadratic_formula_precondition,
+        apply=_quadratic_formula_apply,
+        justification="The quadratic formula gives every root of a quadratic equation.",
     ),
 ]
 

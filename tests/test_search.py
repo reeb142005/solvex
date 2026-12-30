@@ -9,6 +9,7 @@ from solvex.parser import parse_equation
 from solvex.rules import RULES
 from solvex.search import SearchResult, solve
 from solvex.state import EquationState, Status
+from solvex.verifier import verify_result
 
 
 @pytest.mark.parametrize("strategy", ["bfs", "astar"])
@@ -50,6 +51,34 @@ def test_search_classifies_variable_free_equations(
 
     assert result.status is expected
     assert not result.hit_limit
+
+
+@pytest.mark.parametrize(
+    ("text", "expected_status", "expected_roots"),
+    [
+        ("x^2-5x+6=0", Status.SOLVED, (sympy.Integer(2), sympy.Integer(3))),
+        ("x^2-2x+1=0", Status.SOLVED, (sympy.Integer(1),)),
+        (
+            "x^2-2=0",
+            Status.SOLVED,
+            (-sympy.sqrt(2), sympy.sqrt(2)),
+        ),
+        ("x^2+1=0", Status.NO_SOLUTION, ()),
+        ("x^2=4", Status.SOLVED, (-sympy.Integer(2), sympy.Integer(2))),
+    ],
+)
+def test_search_solves_or_classifies_quadratics(
+    text: str,
+    expected_status: Status,
+    expected_roots: tuple[sympy.Expr, ...],
+) -> None:
+    initial = parse_equation(text)
+    result = solve(initial, strategy="astar")
+
+    assert result.status is expected_status
+    assert result.path
+    assert result.path[-1].after.solutions == expected_roots
+    assert verify_result(initial, result).ok
 
 
 @pytest.mark.parametrize(

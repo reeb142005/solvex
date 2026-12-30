@@ -16,8 +16,8 @@ search statistics. Every displayed SolveX step has been checked before output.
 Run:
 
 ```powershell
-python -m solvex.cli solve "x^2=4"
+python -m solvex.cli solve "x^3=4"
 ```
 
-SolveX should refuse this equation with a friendly message that nonlinear
-equations are not supported in v1. It must not guess a solution or show steps.
+SolveX should refuse this equation with a friendly message that degree-three
+polynomials are unsupported. It must not guess a solution or show steps.

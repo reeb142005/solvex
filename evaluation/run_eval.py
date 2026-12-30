@@ -6,9 +6,11 @@ import argparse
 import csv
 import json
 import platform
+import re
 import sys
 from collections import defaultdict
 from datetime import date
+from fractions import Fraction
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -29,7 +31,7 @@ from evaluation.baselines import (
 DEFAULT_DATASET = Path(__file__).resolve().parents[1] / "data" / "problems.json"
 DEFAULT_OUTPUT_DIR = Path(__file__).resolve().parent / "results"
 SOLVER_ORDER = ("astar", "bfs", "fixed_order", "llm_only")
-DIFFICULTY_ORDER = ("easy", "medium", "hard", "special")
+DIFFICULTY_ORDER = ("easy", "medium", "hard", "quadratic", "special")
 CSV_FIELDS = (
     "evaluation_date",
     "python_version",
@@ -86,18 +88,18 @@ def _read_dataset(path: Path) -> tuple[int, list[dict[str, Any]]]:
 def _select_problems(
     problems: list[dict[str, Any]], quick: bool
 ) -> list[dict[str, Any]]:
-    """Select all problems, or a deterministic five-per-tier smoke subset."""
+    """Select all problems, or three deterministic samples from five tiers."""
     if not quick:
         return problems
 
     selected = []
-    for difficulty in ("easy", "medium", "hard"):
+    for difficulty in ("easy", "medium", "hard", "quadratic", "special"):
         tier = [problem for problem in problems if problem["difficulty"] == difficulty]
-        if len(tier) < 5:
+        if len(tier) < 3:
             raise ValueError(
-                f"Quick evaluation requires at least five {difficulty} problems."
+                f"Quick evaluation requires at least three {difficulty} problems."
             )
-        selected.extend(tier[:5])
+        selected.extend(tier[:3])
     return selected
 
 
@@ -109,9 +111,24 @@ def _answer_is_correct(
         return None
     expected_status = problem["expected_status"]
     if expected_status == "solved":
+        expected = problem["expected"]
+        if isinstance(expected, list):
+            if result.status != "solved" or result.final_answer is None:
+                return False
+            answer = result.final_answer.strip()
+            if answer.startswith("{") and answer.endswith("}"):
+                answer = answer[1:-1]
+            answer = re.sub(r"\bx\s*=", "", answer, flags=re.IGNORECASE)
+            answer_parts = re.split(r",|\bor\b", answer, flags=re.IGNORECASE)
+            try:
+                actual_roots = {Fraction(part.strip()) for part in answer_parts}
+                expected_roots = {Fraction(value) for value in expected}
+            except (ValueError, ZeroDivisionError):
+                return False
+            return actual_roots == expected_roots
         return (
             result.status == "solved"
-            and result.final_answer == problem["expected"]
+            and result.final_answer == expected
         )
     return result.status == expected_status
 
@@ -139,7 +156,11 @@ def _row_for_result(
         "problem_id": problem["id"],
         "difficulty": problem["difficulty"],
         "text": problem["text"],
-        "expected": problem["expected"] if problem["expected"] is not None else "",
+        "expected": (
+            json.dumps(problem["expected"], ensure_ascii=True)
+            if isinstance(problem["expected"], list)
+            else problem["expected"] if problem["expected"] is not None else ""
+        ),
         "expected_status": problem["expected_status"],
         "solver": solver,
         "final_answer": result.final_answer or "",

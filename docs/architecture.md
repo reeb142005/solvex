@@ -2,24 +2,30 @@
 
 `src/solvex/state.py` contains the immutable equation and step models used by
 the solver. `EquationState` retains the left and right expressions and solving
-variable; structural equality and hashing use their SymPy representations so
-search can distinguish differently written states in its visited set. Its
-`as_eq()` method produces an unevaluated equality.
+variable; quadratic terminal states additionally retain a canonical tuple of
+all exact real roots (empty for no real roots), while a discriminant
+intermediate state records its exact value. Structural equality and hashing
+include this metadata so search can distinguish equation and result states.
+Its `as_eq()` method produces an unevaluated equality.
 
 `Step` records the rule, explanation, justification, and before/after states.
-`classify()` identifies solved equations, contradictions, identities, and
-equations that still need solving.
+`classify()` identifies single-root or root-set solutions, contradictions,
+identities, and equations that still need solving.
 
 `src/solvex/parser.py` normalizes equation text, applies a character whitelist
 before calling SymPy's parser, converts decimal literals to exact rationals,
 and rejects unsupported symbols and non-finite values. `is_linear()` checks
-the polynomial degree after moving both sides to one side.
+degree at most one; `is_supported_equation()` checks degree at most two after
+moving both sides to one side.
 
 `src/solvex/rules.py` defines frozen `Rule` records and pure transformations
-for distributing brackets, combining like terms, clearing fractions, moving
-terms, dividing by a coefficient, and swapping equation sides. Each successor
-includes a human-readable explanation; `move_term` offers a separate successor
-for each misplaced term so search can choose the order.
+for linear equations and quadratics. Quadratic rules move all terms left,
+factor over the integers, apply the zero-product property, or create a separate
+discriminant state before applying the quadratic formula. The root-set
+terminal state retains all roots, including repeated and empty real root sets.
+Each successor includes a human-readable explanation; `move_term` offers a
+separate successor for each misplaced linear term so search can choose the
+order.
 
 `src/solvex/search.py` explores those successors with BFS, A*, or greedy best
 first search, rebuilding a `Step` path from parent links when a terminal state
@@ -30,16 +36,18 @@ On 100 seeded generated equations, BFS measured an overestimate in 84 of 283
 states along optimal paths, with a maximum gap of 1 rule application. This
 heuristic is retained as a search-ordering estimate; it is not admissible.
 
-`evaluation/generate_problems.py` creates the seeded 96-problem JSON evaluation
-set by constructing equations from exact `Fraction` solutions. The special
-cases cover contradictions, identities, and invalid inputs.
+`evaluation/generate_problems.py` creates the seeded 116-problem JSON
+evaluation set by constructing equations from exact `Fraction` solutions and
+quadratics from exact rational roots. The special cases cover contradictions,
+identities, and invalid inputs.
 
 `evaluation/baselines.py` exposes A*, BFS, fixed-order, and LLM-only solvers
 through a shared `run(problem_text)` result. Every returned transition is
 judged by `verifier.check_step`; unparsable LLM steps are invalid. The
 deterministic no-search solver applies the first available successor in fixed
-priority order: distribute, combine, clear fractions, move one term, divide,
-then swap sides. LLM results use Gemini at temperature zero and are cached in
+priority order for linear equations; for quadratics it prioritizes factoring
+or the discriminant/formula path so it does not cycle between expansion and
+factoring. LLM results use Gemini at temperature zero and are cached in
 the git-ignored `evaluation/cache/` directory; without a key, that baseline
 reports a skip.
 
@@ -48,17 +56,19 @@ reports a skip.
 summary and three charts from that CSV.
 
 `src/solvex/verifier.py` independently compares real solution sets for each
-step, rejects transformations that scale both sides by a variable-dependent
-expression, checks candidate solutions by exact substitution, and confirms
-the reported solved, no-solution, or infinite-solution status.
+step, including every proposed quadratic root, rejects transformations that
+scale both sides by a variable-dependent expression, checks candidate roots
+by exact substitution, and confirms the reported solved, no-solution, or
+infinite-solution status.
 
 `tests/test_properties.py` uses Hypothesis to generate equations with known
 exact solutions and checks parsing, A* answers, verification, and agreement
 between BFS and A*.
 
 `src/solvex/agent.py` is the PEAS tutor-agent orchestrator. It validates
-equations, rejects nonlinear inputs, verifies A* results, retries unverified
-results with BFS, and never returns steps unless the verifier approves them.
+equations, rejects non-polynomial and degree-greater-than-two inputs, verifies
+A* results, retries unverified results with BFS, and never returns steps unless
+the verifier approves them.
 `src/solvex/hints.py` creates four progressive hint levels from verified A*
 paths. `src/solvex/student_checker.py` checks each submitted line by solution-
 set equivalence, diagnoses common mistakes, and confirms a completed answer

@@ -8,15 +8,21 @@ shows a sequence of transformations, and **every step must be machine-verified**
 before it is shown as valid. The language model, when enabled, may explain
 verified work but must not choose or determine the answer.
 
-## 2. Scope for v1
+## 2. Scope
 
 SolveX solves linear equations in one variable, `x`, with integer or fraction
 coefficients. Supported forms include brackets, fractions, and variables on
 both sides of the equality. The parser must reject unsupported input rather
 than silently interpreting it.
 
-Out of scope for v1: inequalities, systems of equations, and word problems.
-Quadratics are a stretch goal only, not a v1 requirement. Exact syntax,
+The quadratic stretch goal is implemented: SolveX also supports polynomial
+equations of degree two in `x`, returning the complete set of real roots.
+Factorization is used when the quadratic factors into integer linear factors;
+otherwise the solver records the discriminant and applies the quadratic
+formula with exact SymPy values.
+
+Out of scope: inequalities, systems of equations, and word problems.
+Polynomials of degree greater than two are unsupported. Exact syntax,
 whitelist grammar, and supported fraction notation: **TODO**.
 
 ## 3. Modes: inputs and outputs
@@ -32,7 +38,7 @@ whitelist grammar, and supported fraction notation: **TODO**.
 | Element | Description |
 |---|---|
 | **Performance** | Correct solution classification; sound, machine-verified steps; useful hints and mistake diagnoses; clear explanations. Quantitative targets: **TODO**. |
-| **Environment** | A student working on v1 linear equations, using SolveX online or offline. Exact deployment/device assumptions: **TODO**. |
+| **Environment** | A student working on supported linear or quadratic equations, using SolveX online or offline. Exact deployment/device assumptions: **TODO**. |
 | **Actuators** | Display a solution and its steps, provide a hint, or return a first-error diagnosis. |
 | **Sensors** | Equation text, selected mode, hint level when applicable, and student-entered lines when checking work. |
 
@@ -67,17 +73,22 @@ Their exact user-facing error text is **TODO**.
 | 10 | `x + = 3` | Invalid: malformed equation |
 | 11 | `2y + 1 = 5` | Invalid: variable other than `x` |
 | 12 | `__import__('os')` | Invalid: not an equation in the input whitelist |
+| 13 | `x^2 - 5x + 6 = 0` | `x` is `2` or `3` |
+| 14 | `x^2 - 2 = 0` | `x` is `-sqrt(2)` or `sqrt(2)` |
+| 15 | `x^2 + 1 = 0` | No real solution |
+| 16 | `x^3 = 4` | Unsupported degree; no solution is guessed |
 
 For every accepted solvable input, verify every displayed transformation
 exactly; do not accept a correct final answer as a substitute for step checks.
 
 ## 7. Evaluation plan
 
-Compare solvers on a generated set of 96 equations: 30 each at easy, medium,
-and hard difficulty, plus two each of no-solution, identity, and invalid cases.
-The default generation seed is 42, and the JSON header records the seed and
-generator version. Solvable equations are built backwards from exact rational
-solutions. Split and numerical acceptance thresholds: **TODO**.
+Compare solvers on a generated set of 116 equations: 30 each at easy, medium,
+and hard difficulty, 20 quadratics, plus two each of no-solution, identity,
+and invalid cases. The default generation seed is 42, and the JSON header
+records the seed and generator version. Solvable equations are built backwards
+from exact rational solutions or, for quadratics, exact rational roots. Split
+and numerical acceptance thresholds: **TODO**.
 
 **Metrics:** final classification/answer accuracy; fraction of displayed
 steps accepted by the machine verifier (target: all); first-wrong-line
@@ -99,5 +110,6 @@ latency and offline completion rate. Metric definitions and target values:
 `evaluation/run_eval.py` writes one row per problem and solver to
 `evaluation/results/results.csv`. It generates `summary.md` and the accuracy,
 search-effort, and step-validity charts from that CSV; `--quick` selects 15
-problems for a smoke run. The summary records the evaluation date, Python
+problems for a smoke run, stratified across all five difficulty/status tiers.
+The summary records the evaluation date, Python
 version, data seed, and configured LLM model.

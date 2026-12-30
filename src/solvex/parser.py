@@ -101,3 +101,11 @@ def is_linear(state: EquationState) -> bool:
         return sympy.Poly(state.lhs - state.rhs, state.var).degree() <= 1
     except PolynomialError:
         return False
+
+
+def is_supported_equation(state: EquationState) -> bool:
+    """Return whether the equation is polynomial and at most quadratic."""
+    try:
+        return sympy.Poly(state.lhs - state.rhs, state.var).degree() <= 2
+    except PolynomialError:
+        return False
