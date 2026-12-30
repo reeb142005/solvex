@@ -62,7 +62,10 @@ def test_search_classifies_variable_free_equations(
         "2x+1=2x+1",
     ],
 )
-def test_zero_heuristic_astar_matches_bfs_path_length(text: str) -> None:
+def test_zero_heuristic_astar_matches_bfs_path_length(
+    text: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(heuristic, "estimate", lambda _state: 0)
     initial = parse_equation(text)
 
     breadth_first = solve(initial, strategy="bfs")
@@ -79,8 +82,8 @@ def test_greedy_search_uses_the_supported_strategy() -> None:
     assert result.strategy == "greedy"
 
 
-def test_heuristic_estimate_is_zero() -> None:
-    assert heuristic.estimate(parse_equation("2x+3=11")) == 0
+def test_default_heuristic_is_positive_for_unsolved_equation() -> None:
+    assert heuristic.estimate(parse_equation("2x+3=11")) >= 1
 
 
 def test_search_limit_returns_unsolved_result() -> None:

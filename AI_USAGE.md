@@ -12,6 +12,7 @@ occur.
 | Date | Member | Tool | Prompt summary | What the AI produced | What we changed or rejected | How we verified it |
 |---|---|---|---|---|---|---|
 | 2026-12-31 | AI assistant | Pylance MCP, pytest, Copilot coding tools | Implement BFS, A*, and greedy graph search over equation rules. | `search.py`, zero heuristic, search tests, and architecture documentation. | Removed an unused test import and marked the placeholder heuristic argument unused after Pylance diagnostics. | Full pytest suite: 68 passed; Pylance syntax checks passed. |
+| 2026-12-31 | AI assistant | pytest, Copilot coding tools | Implement six-feature heuristic and test it against BFS on 100 seeded equations. | Feature-count heuristic and tests for terminal states, unsolved states, and measured optimality gap. | Per user choice, retained the heuristic and changed the admissibility assertion to measure and lock the seeded gap; updated the search test to inject zero when checking A*/BFS equivalence. | 100 generated equations; 283 path states checked; 84 overestimated states; maximum gap 1. Full suite: 80 passed. |
 | 2026-12-30 | AI assistant | Pylance MCP, pytest, Copilot coding tools | Implement equation state models and classification; add tests. | `state.py`, `tests/test_state.py`, and related architecture documentation. | No proposed implementation was rejected. | Full pytest suite: 10 passed; Pylance syntax checks and diagnostics reported no issues. |
 | 2026-12-30 | AI assistant | Pylance MCP, pytest, Copilot coding tools | Implement whitelisted equation parsing, exact decimal handling, and linearity checks. | `parser.py`, `tests/test_parser.py`, and parser architecture documentation. | Removed an incorrect expectation that `xx` must be a foreign variable; implicit multiplication treats it as `x*x`. | Full pytest suite: 25 passed; Pylance syntax checks and diagnostics reported no issues. |
 | 2026-12-30 | AI assistant | Pylance MCP, pytest, Copilot coding tools | Implement pure algebra transformation rules and successor generation. | `rules.py`, `tests/test_rules.py`, and rule architecture documentation. | Used SymPy `Integer` values in tests to honor the expression types; prevented term reordering alone from creating combine successors. | Full pytest suite: 47 passed; Pylance diagnostics were clear; source check found no `sympy.solve` or `sympy.solveset` calls in `rules.py`. |
@@ -32,3 +33,10 @@ Record AI mistakes that were caught and corrected here.
 - Pylance identified an unused rules import in search tests and the intentionally
   unused parameter in the zero heuristic; removed the import and renamed the
   parameter to `_state`.
+- The requested feature-count heuristic overestimates BFS-optimal remaining
+  steps when one rule resolves multiple counted features. After reporting
+  counterexamples, the user chose to keep the heuristic and measure its
+  optimality gap rather than claim admissibility.
+- Changing the default heuristic made an existing search test's implicit
+  zero-heuristic assumption invalid; the test now explicitly injects zero for
+  the A*/BFS equivalence check.

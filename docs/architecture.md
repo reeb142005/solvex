@@ -25,4 +25,7 @@ for each misplaced term so search can choose the order.
 first search, rebuilding a `Step` path from parent links when a terminal state
 is popped. A* tracks the best known path cost and can reopen a state when a
 cheaper route is found. `max_nodes` limits non-goal state expansions. The
-current heuristic in `src/solvex/heuristic.py` returns zero.
+heuristic in `src/solvex/heuristic.py` counts six remaining-work features.
+On 100 seeded generated equations, BFS measured an overestimate in 84 of 283
+states along optimal paths, with a maximum gap of 1 rule application. This
+heuristic is retained as a search-ordering estimate; it is not admissible.
