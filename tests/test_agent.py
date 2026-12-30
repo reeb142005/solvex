@@ -1,0 +1,144 @@
+"""Tests for tutor-agent routing and verified response policy."""
+
+import pytest
+
+from solvex.agent import Request, TutorAgent
+from solvex.parser import parse_equation
+from solvex.search import SearchResult
+from solvex.state import EquationState, Status, Step
+
+
+def test_agent_returns_verified_solution() -> None:
+    response = TutorAgent().handle(Request(kind="solve", equation="2x+3=11"))
+
+    assert response.ok
+    assert response.verified
+    assert response.status is Status.SOLVED
+    assert response.message == "Solution: x = 4"
+    assert response.steps
+    assert "ASTAR verification passed." in response.trace
+    assert response.search_stats is not None
+    assert response.search_stats["strategy"] == "astar"
+
+
+def test_agent_returns_friendly_parse_error() -> None:
+    response = TutorAgent().handle(Request(kind="solve", equation="x + = 3"))
+
+    assert not response.ok
+    assert not response.verified
+    assert response.status is Status.UNSOLVED
+    assert response.steps == []
+    assert "understand" in response.message
+    assert any("Parsing failed" in item for item in response.trace)
+
+
+def test_agent_rejects_non_linear_input() -> None:
+    response = TutorAgent().handle(Request(kind="solve", equation="x^2=4"))
+
+    assert not response.ok
+    assert not response.verified
+    assert response.status is Status.UNSOLVED
+    assert response.steps == []
+    assert "not supported in v1" in response.message
+
+
+def test_agent_discards_unverified_steps_after_astar_and_bfs_fail() -> None:
+    original = parse_equation("2x=8")
+    wrong_final = parse_equation("x=3")
+    wrong_step = Step(
+        rule_name="wrong",
+        explanation="Incorrect step",
+        justification="",
+        before=original,
+        after=wrong_final,
+    )
+    wrong_result = SearchResult(
+        status=Status.SOLVED,
+        path=[wrong_step],
+        nodes_expanded=1,
+        nodes_generated=2,
+        max_frontier=1,
+        elapsed_ms=0.1,
+        strategy="injected",
+        hit_limit=False,
+    )
+    strategies: list[str] = []
+
+    def faulty_search(
+        equation: EquationState, *, strategy: str
+    ) -> SearchResult:
+        strategies.append(strategy)
+        return wrong_result
+
+    response = TutorAgent(search_fn=faulty_search).handle(
+        Request(kind="solve", equation="2x=8")
+    )
+
+    assert strategies == ["astar", "bfs"]
+    assert not response.ok
+    assert not response.verified
+    assert response.steps == []
+    assert response.message == "I could not verify a solution, so I will not show one"
+    assert "ASTAR verification failed." in response.trace
+    assert "BFS verification failed." in response.trace
+    assert "BFS result failed verification; no steps will be shown." in response.trace
+
+
+def test_agent_routes_hint_and_check_requests(monkeypatch: pytest.MonkeyPatch) -> None:
+    import solvex.hints
+    import solvex.student_checker
+
+    monkeypatch.setattr(solvex.hints, "get_hint", lambda state, level: f"Hint {level}")
+    monkeypatch.setattr(
+        solvex.student_checker,
+        "check_work",
+        lambda state, lines: f"Checked {len(lines)} lines",
+    )
+
+    hint = TutorAgent().handle(Request(kind="hint", equation="2x+3=11", hint_level=2))
+    check = TutorAgent().handle(
+        Request(
+            kind="check",
+            equation="2x+3=11",
+            student_lines=["2x+3=11", "2x=8"],
+        )
+    )
+
+    assert hint.ok and hint.message == "Hint 2"
+    assert not hint.verified
+    assert check.ok and check.message == "Checked 2 lines"
+    assert not check.verified
+
+
+def test_agent_reports_unimplemented_hint_and_check_modes() -> None:
+    agent = TutorAgent()
+
+    hint = agent.handle(Request(kind="hint", equation="2x+3=11"))
+    check = agent.handle(
+        Request(kind="check", equation="2x+3=11", student_lines=["2x=8"])
+    )
+
+    assert not hint.ok
+    assert "not implemented" in hint.message
+    assert any("Hint generation is not implemented" in item for item in hint.trace)
+    assert not check.ok
+    assert "not implemented" in check.message
+    assert any("Student-work checking is not implemented" in item for item in check.trace)
+
+
+def test_request_uses_independent_student_line_lists() -> None:
+    first = Request(kind="check", equation="x=1")
+    second = Request(kind="check", equation="x=1")
+    first.student_lines.append("x=1")
+
+    assert second.student_lines == []
+
+
+def test_agent_can_verify_equation_solved_without_search_steps() -> None:
+    response = TutorAgent().handle(Request(kind="solve", equation="x=1"))
+
+    assert response.ok
+    assert response.verified
+    assert response.status is Status.SOLVED
+    assert response.steps == []
+    assert response.message == "Solution: x = 1"

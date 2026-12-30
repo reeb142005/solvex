@@ -42,3 +42,9 @@ the reported solved, no-solution, or infinite-solution status.
 `tests/test_properties.py` uses Hypothesis to generate equations with known
 exact solutions and checks parsing, A* answers, verification, and agreement
 between BFS and A*.
+
+`src/solvex/agent.py` is the PEAS tutor-agent orchestrator. It validates
+equations, rejects nonlinear inputs, verifies A* results, retries unverified
+results with BFS, and never returns steps unless the verifier approves them.
+Hint and student-work dispatch points are present; their current implementations
+raise `NotImplementedError`.
