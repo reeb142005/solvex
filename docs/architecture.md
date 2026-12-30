@@ -57,3 +57,10 @@ combining unlike terms. Partial-distribution diagnosis requires the input
 `EquationState` to retain an unevaluated product or a recognizable expanded
 linear form; ordinary parsing can simplify brackets and lose other source
 structure.
+
+`src/solvex/llm.py` optionally rewords verified step explanations using Google
+Gemini. Provider, API key, and model are read from `LLM_PROVIDER`,
+`LLM_API_KEY`, and `LLM_MODEL` via python-dotenv. No configured key means
+template explanations are used; injected clients support offline tests. Model
+responses are checked for new numeric literals, with rejected steps falling
+back to their stored explanations and contributing to the guardrail counter.
