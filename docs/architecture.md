@@ -20,3 +20,9 @@ for distributing brackets, combining like terms, clearing fractions, moving
 terms, dividing by a coefficient, and swapping equation sides. Each successor
 includes a human-readable explanation; `move_term` offers a separate successor
 for each misplaced term so search can choose the order.
+
+`src/solvex/search.py` explores those successors with BFS, A*, or greedy best
+first search, rebuilding a `Step` path from parent links when a terminal state
+is popped. A* tracks the best known path cost and can reopen a state when a
+cheaper route is found. `max_nodes` limits non-goal state expansions. The
+current heuristic in `src/solvex/heuristic.py` returns zero.
