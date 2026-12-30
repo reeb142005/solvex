@@ -73,10 +73,11 @@ exactly; do not accept a correct final answer as a substitute for step checks.
 
 ## 7. Evaluation plan
 
-Compare solvers on the same held-out equation set, including unique solutions,
-no-solution and infinitely-many-solution cases, and supported brackets and
-fractions. Dataset size, split, random seed, and numerical acceptance thresholds:
-**TODO**.
+Compare solvers on a generated set of 96 equations: 30 each at easy, medium,
+and hard difficulty, plus two each of no-solution, identity, and invalid cases.
+The default generation seed is 42, and the JSON header records the seed and
+generator version. Solvable equations are built backwards from exact rational
+solutions. Split and numerical acceptance thresholds: **TODO**.
 
 **Metrics:** final classification/answer accuracy; fraction of displayed
 steps accepted by the machine verifier (target: all); first-wrong-line
@@ -90,5 +91,7 @@ latency and offline completion rate. Metric definitions and target values:
   transformations; compare solution rate, search effort, and solution length.
 - A fixed-order rule solver without search; compare correctness and coverage.
 - LLM-only solver without machine verification, as an evaluation baseline
-  only. Compare answer and step correctness; it is not an allowed production
-  decision-maker.
+  only. Compare answer and step correctness with the same independent step
+  verifier; it is not an allowed production decision-maker. Without an API key,
+  this baseline is skipped. Responses are cached under `evaluation/cache/` and
+  include the exact model name and generation date.

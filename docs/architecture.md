@@ -30,9 +30,18 @@ On 100 seeded generated equations, BFS measured an overestimate in 84 of 283
 states along optimal paths, with a maximum gap of 1 rule application. This
 heuristic is retained as a search-ordering estimate; it is not admissible.
 
-`evaluation/baselines.py` provides a deterministic no-search baseline. It
-applies the first available successor in the fixed priority order: distribute,
-combine, clear fractions, move one term, divide, then swap sides.
+`evaluation/generate_problems.py` creates the seeded 96-problem JSON evaluation
+set by constructing equations from exact `Fraction` solutions. The special
+cases cover contradictions, identities, and invalid inputs.
+
+`evaluation/baselines.py` exposes A*, BFS, fixed-order, and LLM-only solvers
+through a shared `run(problem_text)` result. Every returned transition is
+judged by `verifier.check_step`; unparsable LLM steps are invalid. The
+deterministic no-search solver applies the first available successor in fixed
+priority order: distribute, combine, clear fractions, move one term, divide,
+then swap sides. LLM results use Gemini at temperature zero and are cached in
+the git-ignored `evaluation/cache/` directory; without a key, that baseline
+reports a skip.
 
 `src/solvex/verifier.py` independently compares real solution sets for each
 step, rejects transformations that scale both sides by a variable-dependent

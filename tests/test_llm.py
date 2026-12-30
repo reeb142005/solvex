@@ -125,13 +125,15 @@ def test_gemini_client_sends_api_request_with_twenty_second_timeout(
         return FakeResponse()
 
     monkeypatch.setattr(llm, "urlopen", fake_urlopen)
-    client = llm.GeminiLLMClient("test-key", "gemini-test")
+    client = llm.GeminiLLMClient("test-key", "gemini-test", temperature=0)
 
     assert client.complete("verified step data") == "Friendly rewording."
     assert observed["timeout"] == 20
     request = observed["request"]
     assert request.headers["X-goog-api-key"] == "test-key"
     assert "gemini-test:generateContent" in request.full_url
+    assert json.loads(request.data)["generationConfig"]["temperature"] == 0
+    assert client.model_name == "gemini-test"
 
 
 def test_gemini_network_errors_become_llm_errors_and_fall_back(

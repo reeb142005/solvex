@@ -47,24 +47,35 @@ class LLMClient(ABC):
 class GeminiLLMClient(LLMClient):
     """Call the Google Gemini generateContent REST endpoint."""
 
-    def __init__(self, api_key: str, model: str) -> None:
+    def __init__(
+        self, api_key: str, model: str, temperature: float | None = None
+    ) -> None:
         """Create a Gemini client using explicit environment-derived values."""
         if not api_key.strip():
             raise LLMConfigurationError("LLM_API_KEY must not be empty.")
         if not model.strip():
             raise LLMConfigurationError("LLM_MODEL must not be empty.")
+        if temperature is not None and not 0 <= temperature <= 2:
+            raise LLMConfigurationError("Temperature must be between 0 and 2.")
         self._api_key = api_key.strip()
         self._model = model.strip()
+        self._temperature = temperature
+
+    @property
+    def model_name(self) -> str:
+        """Return the exact configured model name without exposing credentials."""
+        return self._model
 
     def complete(self, prompt: str) -> str:
         """Submit a prompt and return Gemini's first text response."""
         model = quote(self._model, safe="")
+        body: dict[str, object] = {"contents": [{"parts": [{"text": prompt}]}]}
+        if self._temperature is not None:
+            body["generationConfig"] = {"temperature": self._temperature}
         request = Request(
             f"https://generativelanguage.googleapis.com/v1beta/models/"
             f"{model}:generateContent",
-            data=json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode(
-                "utf-8"
-            ),
+            data=json.dumps(body).encode("utf-8"),
             headers={
                 "Content-Type": "application/json",
                 "x-goog-api-key": self._api_key,
@@ -108,7 +119,9 @@ class FakeLLMClient(LLMClient):
         return self._responses[0]
 
 
-def create_client_from_env() -> LLMClient | None:
+def create_client_from_env(
+    temperature: float | None = None,
+) -> LLMClient | None:
     """Create the configured provider client, or return None without a key."""
     load_dotenv()
     api_key = os.getenv("LLM_API_KEY", "").strip()
@@ -129,7 +142,7 @@ def create_client_from_env() -> LLMClient | None:
     model = os.getenv("LLM_MODEL", "").strip()
     if not model:
         raise LLMConfigurationError("Set LLM_MODEL to a Gemini model name.")
-    return GeminiLLMClient(api_key, model)
+    return GeminiLLMClient(api_key, model, temperature=temperature)
 
 
 def get_guardrail_fire_count() -> int:
