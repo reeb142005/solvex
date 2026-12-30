@@ -43,6 +43,10 @@ then swap sides. LLM results use Gemini at temperature zero and are cached in
 the git-ignored `evaluation/cache/` directory; without a key, that baseline
 reports a skip.
 
+`evaluation/run_eval.py` runs every baseline, or 15 stratified problems with
+`--quick`. It writes one CSV row per problem and solver, then derives the
+summary and three charts from that CSV.
+
 `src/solvex/verifier.py` independently compares real solution sets for each
 step, rejects transformations that scale both sides by a variable-dependent
 expression, checks candidate solutions by exact substitution, and confirms

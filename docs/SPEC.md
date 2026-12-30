@@ -95,3 +95,9 @@ latency and offline completion rate. Metric definitions and target values:
   verifier; it is not an allowed production decision-maker. Without an API key,
   this baseline is skipped. Responses are cached under `evaluation/cache/` and
   include the exact model name and generation date.
+
+`evaluation/run_eval.py` writes one row per problem and solver to
+`evaluation/results/results.csv`. It generates `summary.md` and the accuracy,
+search-effort, and step-validity charts from that CSV; `--quick` selects 15
+problems for a smoke run. The summary records the evaluation date, Python
+version, data seed, and configured LLM model.

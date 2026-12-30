@@ -67,6 +67,9 @@ def parse_equation(text: str) -> EquationState:
     if not left_text.strip() or not right_text.strip():
         raise ParseError("Both sides of the equation must be non-empty.")
 
+    # Prevent Python tokenization from mistaking the coefficient in 0x for hex.
+    left_text = re.sub(r"(?<!\d)0(?=x)", "0*", left_text)
+    right_text = re.sub(r"(?<!\d)0(?=x)", "0*", right_text)
     try:
         lhs = parse_expr(
             left_text,

@@ -24,7 +24,7 @@ from solvex.parser import ParseError, parse_equation
 from solvex.rules import RULES
 from solvex.search import SearchResult, solve
 from solvex.state import EquationState, Status, Step, classify
-from solvex.verifier import check_step
+from solvex.verifier import check_step, verify_result
 
 LOGGER = logging.getLogger(__name__)
 CACHE_DIRECTORY = Path(__file__).resolve().parent / "cache"
@@ -45,6 +45,8 @@ class BaselineResult:
     skipped: bool = False
     model_name: str | None = None
     model_date: str | None = None
+    nodes_expanded: int | None = None
+    unverified_outputs_shown: int = 0
 
 
 def _step_strings(path: list[Step]) -> list[tuple[str, str]]:
@@ -70,7 +72,25 @@ def _make_result(
     initial: EquationState, result: SearchResult, seconds: float
 ) -> BaselineResult:
     """Convert a SolveX search result to the common benchmark shape."""
-    steps = _step_strings(result.path)
+    proposed_steps = _step_strings(result.path)
+    step_validity = _measure_step_validity(proposed_steps)
+    verification = verify_result(initial, result)
+    if not verification.ok:
+        return BaselineResult(
+            final_answer=None,
+            steps=[],
+            seconds=seconds,
+            status="refused_unverified",
+            step_validity=step_validity,
+            message="SolveX refused to show an unverified search result.",
+            nodes_expanded=(
+                result.nodes_expanded
+                if result.strategy in ("astar", "bfs")
+                else None
+            ),
+        )
+
+    steps = proposed_steps
     final_state = result.path[-1].after if result.path else initial
     answer = None
     if result.status is Status.SOLVED:
@@ -90,8 +110,11 @@ def _make_result(
         steps=steps,
         seconds=seconds,
         status=result.status.value,
-        step_validity=_measure_step_validity(steps),
+        step_validity=step_validity,
         message=message,
+        nodes_expanded=(
+            result.nodes_expanded if result.strategy in ("astar", "bfs") else None
+        ),
     )
 
 
@@ -416,6 +439,7 @@ class LLMOnlyBaseline:
                 message="LLM response did not contain a valid JSON object.",
                 model_name=model_name,
                 model_date=model_date,
+                unverified_outputs_shown=1,
             )
 
         raw_steps = payload.get("steps")
@@ -430,6 +454,7 @@ class LLMOnlyBaseline:
                 message='LLM JSON must contain a "steps" array and string "answer".',
                 model_name=model_name,
                 model_date=model_date,
+                unverified_outputs_shown=1,
             )
 
         steps, validity = _parse_llm_steps(problem_text, raw_steps)
@@ -445,4 +470,5 @@ class LLMOnlyBaseline:
             ),
             model_name=model_name,
             model_date=model_date,
+            unverified_outputs_shown=len(steps) + int(final_answer is not None),
         )

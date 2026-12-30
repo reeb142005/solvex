@@ -28,6 +28,11 @@ def test_native_baselines_return_shared_results_with_verified_steps(
     assert result.seconds >= 0
     assert result.steps
     assert result.step_validity == [True] * len(result.steps)
+    assert result.unverified_outputs_shown == 0
+    if isinstance(baseline, baselines.FixedOrderBaseline):
+        assert result.nodes_expanded is None
+    else:
+        assert result.nodes_expanded is not None
 
 
 def test_native_baseline_reports_invalid_input() -> None:
@@ -92,6 +97,7 @@ def test_llm_baseline_caches_response_and_checks_each_step(
         ("2x=8", "x=4"),
     ]
     assert first.step_validity == [True, True]
+    assert first.unverified_outputs_shown == 3
     assert first.model_name == "gemini-exact-test-model"
     assert first.model_date == date.today().isoformat()
     assert second.model_name == first.model_name
