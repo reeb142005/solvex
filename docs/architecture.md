@@ -33,3 +33,8 @@ heuristic is retained as a search-ordering estimate; it is not admissible.
 `evaluation/baselines.py` provides a deterministic no-search baseline. It
 applies the first available successor in the fixed priority order: distribute,
 combine, clear fractions, move one term, divide, then swap sides.
+
+`src/solvex/verifier.py` independently compares real solution sets for each
+step, rejects transformations that scale both sides by a variable-dependent
+expression, checks candidate solutions by exact substitution, and confirms
+the reported solved, no-solution, or infinite-solution status.
