@@ -7,6 +7,7 @@ from solvex.hints import Hint
 from solvex.parser import parse_equation
 from solvex.search import SearchResult
 from solvex.state import EquationState, Status, Step
+from solvex.student_checker import CheckReport
 
 
 def test_agent_returns_verified_solution() -> None:
@@ -95,7 +96,9 @@ def test_agent_routes_hint_and_check_requests(monkeypatch: pytest.MonkeyPatch) -
     monkeypatch.setattr(
         solvex.student_checker,
         "check_work",
-        lambda state, lines: f"Checked {len(lines)} lines",
+        lambda text, lines: CheckReport(
+            None, [], f"Checked {len(lines)} lines"
+        ),
     )
 
     hint = TutorAgent().handle(Request(kind="hint", equation="2x+3=11", hint_level=2))
@@ -110,19 +113,19 @@ def test_agent_routes_hint_and_check_requests(monkeypatch: pytest.MonkeyPatch) -
     assert hint.ok and hint.message == "Hint 2"
     assert hint.verified
     assert check.ok and check.message == "Checked 2 lines"
-    assert not check.verified
+    assert check.verified
 
 
-def test_agent_reports_unimplemented_check_mode() -> None:
+def test_agent_checks_student_work() -> None:
     agent = TutorAgent()
 
     check = agent.handle(
         Request(kind="check", equation="2x+3=11", student_lines=["2x=8"])
     )
 
-    assert not check.ok
-    assert "not implemented" in check.message
-    assert any("Student-work checking is not implemented" in item for item in check.trace)
+    assert check.ok
+    assert check.verified
+    assert "All 1 submitted lines are valid" in check.message
 
 
 def test_request_uses_independent_student_line_lists() -> None:

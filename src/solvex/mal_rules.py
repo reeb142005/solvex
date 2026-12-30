@@ -86,18 +86,56 @@ def _distribution_candidates(
     for side_name in ("left", "right"):
         side = getattr(state, "lhs" if side_name == "left" else "rhs")
         malformed = _wrong_distribution(side)
-        if malformed is None:
-            continue
-        if side_name == "left":
-            successor = EquationState(malformed, state.rhs, state.var)
-        else:
-            successor = EquationState(state.lhs, malformed, state.var)
-        candidates.append(
-            (
-                successor,
-                "When distributing, multiply every term inside the brackets.",
+        if malformed is not None:
+            if side_name == "left":
+                successor = EquationState(malformed, state.rhs, state.var)
+            else:
+                successor = EquationState(state.lhs, malformed, state.var)
+            candidates.append(
+                (
+                    successor,
+                    "When distributing, multiply every term inside the brackets.",
+                )
             )
-        )
+
+        # Parsing can expand a(b+c) before diagnosis sees the original brackets.
+        terms = sympy.Add.make_args(side)
+        variable_terms = [
+            (term, _linear_term_coefficient(term, state.var))
+            for term in terms
+            if term.has(state.var)
+        ]
+        constants = [
+            term
+            for term in terms
+            if not term.has(state.var) and term.is_number is True
+        ]
+        for variable_term, coefficient in variable_terms:
+            if coefficient in (None, 0):
+                continue
+            for constant in constants:
+                malformed_constant = sympy.cancel(constant / coefficient)
+                malformed_side = sympy.Add(
+                    variable_term,
+                    malformed_constant,
+                    *(
+                        term
+                        for term in terms
+                        if term not in (variable_term, constant)
+                    ),
+                )
+                if malformed_side == side:
+                    continue
+                if side_name == "left":
+                    successor = EquationState(malformed_side, state.rhs, state.var)
+                else:
+                    successor = EquationState(state.lhs, malformed_side, state.var)
+                candidates.append(
+                    (
+                        successor,
+                        "When distributing, multiply every term inside the brackets.",
+                    )
+                )
     return candidates
 
 

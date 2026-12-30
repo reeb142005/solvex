@@ -19,6 +19,7 @@ occur.
 | 2026-12-31 | AI assistant | pytest, Copilot coding tools | Implement the PEAS tutor agent with verification fallback and injected search. | `agent.py`, explicit not-implemented hint/check dispatch points, agent behavior tests, and architecture documentation. | The agent returns no steps if both A* and BFS results fail independent verification. | Focused agent tests: 8 passed; full suite: 107 passed. |
 | 2026-12-31 | AI assistant | pytest, Copilot coding tools | Implement four progressive hint levels and wire them into the tutor agent. | Verified A*-based hints, level clamping, terminal-state messages, agent integration, tests, and architecture documentation. | Hints verify the full search result and retry with BFS before refusing to show any unverified step. | Focused hint/agent tests: 21 passed; full suite: 120 passed. |
 | 2026-12-31 | AI assistant | pytest, Copilot coding tools | Implement four MAL-RULES and normalize equation comparisons for diagnosis. | `mal_rules.py`, diagnosis tests, and architecture documentation. | The partial-distribution test uses an unevaluated product because the standard parser simplifies bracket products before diagnosis can inspect them. | Focused MAL-RULE tests: 14 passed; full suite: 134 passed. |
+| 2026-12-31 | AI assistant | pytest, Copilot coding tools | Implement equivalence-based student-work checking and connect it to TutorAgent. | `student_checker.py`, common-mistake routing, checker/agent tests, and architecture documentation. | Inferred common partial-distribution errors from the parsed linear coefficient/constant form because parsing can simplify bracket structure. | Focused checker, mal-rule, and agent tests: 30 passed; full suite: 142 passed. |
 | 2026-12-30 | AI assistant | Pylance MCP, pytest, Copilot coding tools | Implement equation state models and classification; add tests. | `state.py`, `tests/test_state.py`, and related architecture documentation. | No proposed implementation was rejected. | Full pytest suite: 10 passed; Pylance syntax checks and diagnostics reported no issues. |
 | 2026-12-30 | AI assistant | Pylance MCP, pytest, Copilot coding tools | Implement whitelisted equation parsing, exact decimal handling, and linearity checks. | `parser.py`, `tests/test_parser.py`, and parser architecture documentation. | Removed an incorrect expectation that `xx` must be a foreign variable; implicit multiplication treats it as `x*x`. | Full pytest suite: 25 passed; Pylance syntax checks and diagnostics reported no issues. |
 | 2026-12-30 | AI assistant | Pylance MCP, pytest, Copilot coding tools | Implement pure algebra transformation rules and successor generation. | `rules.py`, `tests/test_rules.py`, and rule architecture documentation. | Used SymPy `Integer` values in tests to honor the expression types; prevented term reordering alone from creating combine successors. | Full pytest suite: 47 passed; Pylance diagnostics were clear; source check found no `sympy.solve` or `sympy.solveset` calls in `rules.py`. |
@@ -47,5 +48,9 @@ Record AI mistakes that were caught and corrected here.
   zero-heuristic assumption invalid; the test now explicitly injects zero for
   the A*/BFS equivalence check.
 - The parser simplifies bracket products, so the partial-distribution
-  mal-rule cannot recover original bracket structure from normally parsed
-  states. Its focused test constructs an unevaluated product explicitly.
+  mal-rule may not recover all original bracket structure from normally parsed
+  states. It now also recognizes simple expanded linear forms; the direct
+  mal-rule test still uses an unevaluated product to test its structural case.
+- An initial inferred partial-distribution candidate was identical to its
+  source for coefficient one and falsely diagnosed a valid move. Candidate
+  generation now omits unchanged expressions.

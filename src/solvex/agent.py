@@ -128,7 +128,9 @@ class TutorAgent:
                 f"Checking {len(request.student_lines)} student solution lines."
             )
             try:
-                message = student_checker.check_work(equation, request.student_lines)
+                report = student_checker.check_work(
+                    request.equation, request.student_lines
+                )
             except NotImplementedError:
                 trace.append("Student-work checking is not implemented.")
                 return Response(
@@ -142,13 +144,19 @@ class TutorAgent:
                     search_stats=None,
                 )
             trace.append("Student-work checking completed.")
+            if report.first_error_index is None:
+                trace.append("All submitted student lines were accepted.")
+            else:
+                trace.append(
+                    f"Student work has an error at line {report.first_error_index + 1}."
+                )
             return Response(
                 ok=True,
                 kind=request.kind,
-                status=Status.UNSOLVED,
+                status=classify(equation),
                 steps=[],
-                message=message,
-                verified=False,
+                message=report.message,
+                verified=True,
                 trace=trace,
                 search_stats=None,
             )
