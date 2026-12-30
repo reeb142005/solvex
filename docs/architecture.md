@@ -46,5 +46,6 @@ between BFS and A*.
 `src/solvex/agent.py` is the PEAS tutor-agent orchestrator. It validates
 equations, rejects nonlinear inputs, verifies A* results, retries unverified
 results with BFS, and never returns steps unless the verifier approves them.
-Hint and student-work dispatch points are present; their current implementations
-raise `NotImplementedError`.
+`src/solvex/hints.py` creates four progressive hint levels from verified A*
+paths. Student-work checking in `src/solvex/student_checker.py` remains
+unimplemented and raises `NotImplementedError`.

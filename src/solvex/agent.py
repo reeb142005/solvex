@@ -6,7 +6,7 @@ from typing import Callable, Literal
 from solvex import hints, student_checker
 from solvex.parser import ParseError, is_linear, parse_equation
 from solvex.search import SearchResult, solve
-from solvex.state import EquationState, Status, Step
+from solvex.state import EquationState, Status, Step, classify
 from solvex.verifier import VerificationReport, verify_result
 
 RequestKind = Literal["solve", "hint", "check"]
@@ -86,7 +86,19 @@ class TutorAgent:
         if request.kind == "hint":
             trace.append(f"Requesting a hint at level {request.hint_level}.")
             try:
-                message = hints.get_hint(equation, request.hint_level)
+                hint = hints.get_hint(equation, request.hint_level)
+            except hints.HintVerificationError as error:
+                trace.append(f"Hint could not be verified: {error}")
+                return Response(
+                    ok=False,
+                    kind=request.kind,
+                    status=Status.UNSOLVED,
+                    steps=[],
+                    message=str(error),
+                    verified=False,
+                    trace=trace,
+                    search_stats=None,
+                )
             except NotImplementedError:
                 trace.append("Hint generation is not implemented.")
                 return Response(
@@ -103,10 +115,10 @@ class TutorAgent:
             return Response(
                 ok=True,
                 kind=request.kind,
-                status=Status.UNSOLVED,
+                status=classify(equation),
                 steps=[],
-                message=message,
-                verified=False,
+                message=hint.text,
+                verified=True,
                 trace=trace,
                 search_stats=None,
             )

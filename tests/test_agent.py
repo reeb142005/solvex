@@ -3,6 +3,7 @@
 import pytest
 
 from solvex.agent import Request, TutorAgent
+from solvex.hints import Hint
 from solvex.parser import parse_equation
 from solvex.search import SearchResult
 from solvex.state import EquationState, Status, Step
@@ -88,7 +89,9 @@ def test_agent_routes_hint_and_check_requests(monkeypatch: pytest.MonkeyPatch) -
     import solvex.hints
     import solvex.student_checker
 
-    monkeypatch.setattr(solvex.hints, "get_hint", lambda state, level: f"Hint {level}")
+    monkeypatch.setattr(
+        solvex.hints, "get_hint", lambda state, level: Hint(level, f"Hint {level}", None)
+    )
     monkeypatch.setattr(
         solvex.student_checker,
         "check_work",
@@ -105,22 +108,18 @@ def test_agent_routes_hint_and_check_requests(monkeypatch: pytest.MonkeyPatch) -
     )
 
     assert hint.ok and hint.message == "Hint 2"
-    assert not hint.verified
+    assert hint.verified
     assert check.ok and check.message == "Checked 2 lines"
     assert not check.verified
 
 
-def test_agent_reports_unimplemented_hint_and_check_modes() -> None:
+def test_agent_reports_unimplemented_check_mode() -> None:
     agent = TutorAgent()
 
-    hint = agent.handle(Request(kind="hint", equation="2x+3=11"))
     check = agent.handle(
         Request(kind="check", equation="2x+3=11", student_lines=["2x=8"])
     )
 
-    assert not hint.ok
-    assert "not implemented" in hint.message
-    assert any("Hint generation is not implemented" in item for item in hint.trace)
     assert not check.ok
     assert "not implemented" in check.message
     assert any("Student-work checking is not implemented" in item for item in check.trace)
