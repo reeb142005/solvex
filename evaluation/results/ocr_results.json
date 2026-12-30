@@ -1,0 +1,11 @@
+{
+  "status": "not_run",
+  "evaluation_date": "2026-12-31",
+  "required_images": {
+    "printed": 5,
+    "handwritten": 5
+  },
+  "accuracy": null,
+  "results": [],
+  "reason": "No manifest.json was found; OCR accuracy was not measured."
+}

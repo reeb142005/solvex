@@ -19,12 +19,14 @@ after verification.
 - `evaluation/baselines.py` — Evaluation baseline solvers.
 - `evaluation/generate_problems.py` — Evaluation problem generation.
 - `evaluation/run_eval.py` — Evaluation runner.
+- `evaluation/ocr_eval.py` — Optional OCR evaluation on a local image corpus.
 - `src/solvex/__init__.py` — Python package initialization.
 - `src/solvex/agent.py` — Tutor-agent orchestration.
 - `src/solvex/cli.py` — Command-line entry point.
 - `src/solvex/heuristic.py` — Search heuristics.
 - `src/solvex/hints.py` — Hint generation.
 - `src/solvex/llm.py` — Optional language-model integration.
+- `src/solvex/ocr.py` — Optional local equation-image text recognition.
 - `src/solvex/mal_rules.py` — Common incorrect rules for mistake diagnosis.
 - `src/solvex/parser.py` — Input parsing and validation.
 - `src/solvex/rules.py` — Algebra transformation rules.
@@ -57,6 +59,9 @@ python -m streamlit run app.py
 
 # Run the evaluation
 python -m evaluation.run_eval
+
+# Evaluate optional OCR on the locally collected 10-image corpus
+python -m evaluation.ocr_eval
 ```
 
 Keep these entry points and commands in sync when implementation changes.

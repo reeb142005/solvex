@@ -6,6 +6,12 @@ import streamlit as st
 from dotenv import load_dotenv
 
 from solvex.agent import Request, TutorAgent
+from solvex.ocr import (
+    OCRInputError,
+    OCRRecognitionError,
+    OCRUnavailable,
+    recognize_equation_image,
+)
 from solvex.state import Status
 from solvex.student_model import (
     SKILLS,
@@ -35,6 +41,43 @@ solve_tab, hint_tab, check_tab = st.tabs(
 )
 
 with solve_tab:
+    uploaded_image = st.file_uploader(
+        "Optional equation image",
+        type=["png", "jpg", "jpeg"],
+        key="equation_image",
+    )
+    if st.button("Recognize equation text", key="recognize_image_button"):
+        if uploaded_image is None:
+            st.error("Upload an image before requesting recognition.")
+        else:
+            try:
+                with st.spinner("Recognizing formula text locally..."):
+                    recognized_text = recognize_equation_image(
+                        uploaded_image.getvalue()
+                    )
+            except (OCRInputError, OCRRecognitionError, OCRUnavailable) as error:
+                st.error(str(error))
+            else:
+                st.session_state["ocr_recognized_text"] = recognized_text
+                st.info(
+                    "Review or edit the recognized text below; it will not be "
+                    "parsed until you submit it to SolveX."
+                )
+
+    if "ocr_recognized_text" in st.session_state:
+        st.text_area(
+            "Recognized text — confirm or edit before solving",
+            key="ocr_recognized_text",
+        )
+        if st.button("Use confirmed text", key="confirm_ocr_text_button"):
+            st.session_state["solve_equation"] = st.session_state[
+                "ocr_recognized_text"
+            ]
+            st.info(
+                "Text copied to the equation field. Review it there, then press "
+                "Solve to parse and verify it."
+            )
+
     equation = st.text_input("Equation", key="solve_equation")
     strategy = st.selectbox(
         "Search strategy", ("astar", "bfs", "greedy"), key="solve_strategy"

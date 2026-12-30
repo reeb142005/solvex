@@ -74,3 +74,27 @@ details are marked TODO rather than inferred.
   format it explicitly. The extra discriminant state adds one step to the
   quadratic-formula route. Integer factorization is preferred when applicable;
   otherwise exact radicals are retained.
+
+## D5 — Optional image-to-text recognition
+
+- **ID:** D5
+- **Date:** 2026-12-31
+- **Decision:** Use local pix2tex only to propose formula text. Show the text in
+  an editable field, require an explicit confirmation to copy it into the
+  equation field, and require a separate Solve action before it reaches
+  parsing or the whitelist.
+- **Context:** Photo input can reduce typing, but recognition mistakes must
+  not silently become equations or influence an answer.
+- **Alternatives considered:** Send images to a vision-capable LLM; attempt to
+  parse or solve directly from the image.
+- **Why we chose this:** Local OCR has no answer-generation role and needs no
+  API key. The staged UI keeps equation parsing and solving behind the
+  existing text input and explicit user action.
+- **Trade-offs:** pix2tex is an optional dependency with substantial
+  PyTorch/model installation requirements that may need platform-specific
+  setup. Its checkpoints download automatically; the upstream README does
+  not state their size, and the checkpoint size was not measured here (TODO).
+  Recognition returns LaTeX-like text that may need editing into SolveX's
+  supported syntax. Handwriting accuracy is unknown and must not be assumed.
+  No ten-image, team-collected corpus was available for this change, so the
+  evaluation reports `not_run` and makes no accuracy claim.

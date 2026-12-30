@@ -99,3 +99,14 @@ back to their stored explanations and contributing to the guardrail counter.
 `app.py` provides the matching three-mode Streamlit interface; both route
 requests through `TutorAgent`, which selects the requested search strategy and
 optionally rewords verified solve steps.
+
+`src/solvex/ocr.py` optionally uses local pix2tex to recognize formula text
+from an uploaded image. OCR has no connection to the parser, tutor agent, or
+solver. In the Streamlit Solve tab, a student must review/edit the candidate
+text, explicitly copy it to the equation field, and press Solve separately;
+only then does it reach normal whitelisting and parsing. Install the optional
+dependency with `python -m pip install -e ".[ocr]"`. The OCR image evaluation
+in `evaluation/ocr_eval.py` expects five printed and five handwritten
+team-collected images plus their ground-truth manifest under
+`evaluation/ocr_test_images/`. If that dataset is absent, it writes a
+`not_run` report with no accuracy value.

@@ -5,6 +5,8 @@ from pathlib import Path
 import pytest
 from streamlit.testing.v1 import AppTest
 
+import solvex.ocr
+from solvex.agent import Request, Response, TutorAgent
 
 APP_PATH = Path(__file__).resolve().parents[1] / "app.py"
 
@@ -58,3 +60,41 @@ def test_check_observation_updates_mastery_and_sidebar_bars(
     assert not app.exception
     assert model.mastery["distribute"] == pytest.approx(0.6926829268292683)
     assert len(app.sidebar.progress) == 5
+
+
+def test_ocr_text_requires_confirmation_then_a_separate_solve(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("LLM_API_KEY", "")
+    monkeypatch.setattr(
+        solvex.ocr,
+        "recognize_equation_image",
+        lambda _image_bytes: "2x=8",
+    )
+    handled_requests: list[Request] = []
+    original_handle = TutorAgent.handle
+
+    def track_handle(self: TutorAgent, request: Request) -> Response:
+        handled_requests.append(request)
+        return original_handle(self, request)
+
+    monkeypatch.setattr(TutorAgent, "handle", track_handle)
+    app = AppTest.from_file(str(APP_PATH)).run()
+
+    app.file_uploader[0].upload("equation.png", b"test image", "image/png").run()
+    app.button(key="recognize_image_button").click().run()
+
+    assert not app.exception
+    assert app.text_area(key="ocr_recognized_text").value == "2x=8"
+    assert handled_requests == []
+
+    app.button(key="confirm_ocr_text_button").click().run()
+
+    assert app.text_input(key="solve_equation").value == "2x=8"
+    assert handled_requests == []
+
+    app.button(key="solve_button").click().run()
+
+    assert not app.exception
+    assert len(handled_requests) == 1
+    assert handled_requests[0].equation == "2x=8"
