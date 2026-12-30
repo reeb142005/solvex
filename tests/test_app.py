@@ -38,3 +38,23 @@ def test_check_tab_shows_a_wrong_line_and_agent_diagnosis(
     assert not app.exception
     assert any("x=7+3" in element.value for element in app.error)
     assert any("without changing its sign" in element.value for element in app.error)
+    assert app.session_state["student_model"].mastery["distribute"] == pytest.approx(
+        0.14576271186440679
+    )
+
+
+def test_check_observation_updates_mastery_and_sidebar_bars(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("LLM_API_KEY", "")
+    app = AppTest.from_file(str(APP_PATH)).run()
+
+    model = app.session_state["student_model"]
+    app.text_input(key="check_equation").set_value("2x+3=11")
+    app.text_area(key="student_work").set_value("2x=8")
+    app.selectbox(key="check_skill").set_value("distribute")
+    app.button(key="check_button").click().run()
+
+    assert not app.exception
+    assert model.mastery["distribute"] == pytest.approx(0.6926829268292683)
+    assert len(app.sidebar.progress) == 5

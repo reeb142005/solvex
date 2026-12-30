@@ -30,6 +30,7 @@ occur.
 | 2026-12-31 | AI assistant | VS Code problems, pytest, Copilot coding tools | Implement BFS, A*, and greedy graph search over equation rules. | `search.py`, zero heuristic, search tests, and architecture documentation. | Removed an unused test import and marked the placeholder heuristic argument unused after diagnostics. | Full pytest suite: 68 passed; VS Code problems check reported no errors. |
 
 | 2026-12-31 | AI assistant | pytest, SymPy, matplotlib, Copilot coding tools | Implement quadratic equations as a stretch goal with complete real-root-set verification and separate evaluation. | Quadratic equation rules and discriminant state, exact root-set states, independent root comparison, agent and hint support, 20 seeded root-generated problems, separate evaluation metrics, design decision, docs, and tests. | The fixed-order baseline initially cycled between moving quadratic terms and restoring them; `move_term` is now limited to linear equations and the quadratic baseline prioritizes factor/root completion. Root-set answer formatting is handled separately from ordinary equation parsing. | Full suite: 221 passed. Full evaluation wrote 464 rows; A*, BFS, and fixed-order each scored 20/20 quadratic answers with all 39 quadratic transitions valid; all SolveX unverified-output counts were 0. LLM-only was skipped because no API key was configured. |
+| 2026-12-31 | AI assistant | pytest, Streamlit AppTest, Copilot coding tools | Add Bayesian Knowledge Tracing for five algebra skills and display mastery in the Streamlit sidebar. | `student_model.py`, hand-calculated consecutive-update tests, skill-focused Check my work observation updates, sidebar progress bars, adaptive weakest-skill recommendation, and docs. | Kept all BKT hyperparameters in one immutable parameter object; the check form explicitly identifies which skill the observed lines exercise so correctness is attributed to the intended skill. | Student-model and app tests: 8 passed; full suite: 227 passed. |
 
 ## Corrections and failures
 
@@ -69,3 +70,6 @@ Record AI mistakes that were caught and corrected here.
 - Quadratic LLM answer normalization initially missed a set written as
   `x = {r1, r2}`; answer parsing now strips the variable assignment before
   canonicalizing the exact rational root set.
+- The first incorrect-observation UI expectation mistakenly used the result
+  from an incorrect answer after a prior correct update; corrected it to the
+  single incorrect update from the initial prior.

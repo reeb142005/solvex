@@ -5,8 +5,9 @@
 SolveX is a verified, step-by-step algebra tutor. It solves supported linear
 and quadratic equations with its own transformation rules and search, checks
 each step and the complete quadratic root set, and can provide hints or
-diagnose a student's work. An optional LLM may only reword steps after
-verification.
+diagnose a student's work. A Bayesian Knowledge Tracing model estimates
+mastery for transformation skills. An optional LLM may only reword steps
+after verification.
 
 ## Repository structure
 
@@ -30,6 +31,7 @@ verification.
 - `src/solvex/search.py` — Search over transformation sequences.
 - `src/solvex/state.py` — Solver and session state models.
 - `src/solvex/student_checker.py` — Student-work checking and feedback.
+- `src/solvex/student_model.py` — Bayesian skill-mastery estimates.
 - `src/solvex/verifier.py` — Independent verification of transformations and results.
 - `tests/` — Automated tests.
 - `AI_USAGE.md` — Record of AI-assisted work.

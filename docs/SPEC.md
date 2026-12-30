@@ -31,7 +31,7 @@ whitelist grammar, and supported fraction notation: **TODO**.
 |---|---|---|
 | **Solve** | Equation text | A sequence of algebra steps with each step marked/treated as verified, followed by the solution classification: a value for `x`, no solution, or infinitely many solutions. Exact response format: **TODO**. |
 | **Hint** | Equation text; hint level | A hint for progressing on that equation. Hint levels and how much information each reveals: **TODO**. |
-| **Check my work** | Equation text; student's ordered solution lines | The first line that fails verification and a diagnosis. Line syntax and diagnosis categories: **TODO**. If no submitted line is wrong, report that all submitted lines were verified; handling an incomplete solution: **TODO**. |
+| **Check my work** | Equation text; student's ordered solution lines; skill being practiced | The first line that fails verification and a diagnosis. Line syntax and diagnosis categories: **TODO**. If no submitted line is wrong, report that all submitted lines were verified; handling an incomplete solution: **TODO**. Each submitted line also updates the selected skill's mastery estimate. |
 
 ## 4. PEAS for the tutor agent
 
@@ -80,6 +80,10 @@ Their exact user-facing error text is **TODO**.
 
 For every accepted solvable input, verify every displayed transformation
 exactly; do not accept a correct final answer as a substitute for step checks.
+
+The Streamlit sidebar displays Bayesian Knowledge Tracing mastery estimates
+for distributing, combining, moving terms, dividing, and clearing fractions.
+The Check my work mode defaults the skill selector to the least-mastered skill.
 
 ## 7. Evaluation plan
 

@@ -81,6 +81,13 @@ combining unlike terms. Partial-distribution diagnosis requires the input
 linear form; ordinary parsing can simplify brackets and lose other source
 structure.
 
+`src/solvex/student_model.py` tracks mastery probabilities for distributing,
+combining, moving terms, dividing, and clearing fractions. It uses Bayesian
+updates for correct and incorrect observations, then applies the learning
+transition. The Streamlit Check my work mode records line validity against the
+selected skill; the sidebar displays each mastery probability and recommends
+the least-mastered skill.
+
 `src/solvex/llm.py` optionally rewords verified step explanations using Google
 Gemini. Provider, API key, and model are read from `LLM_PROVIDER`,
 `LLM_API_KEY`, and `LLM_MODEL` via python-dotenv. No configured key means

@@ -7,10 +7,19 @@ from dotenv import load_dotenv
 
 from solvex.agent import Request, TutorAgent
 from solvex.state import Status
+from solvex.student_model import (
+    SKILLS,
+    StudentModel,
+    choose_next_difficulty,
+)
 
 load_dotenv()
 st.set_page_config(page_title="SolveX - Every step, verified")
 st.title("SolveX - Every step, verified")
+
+if "student_model" not in st.session_state:
+    st.session_state.student_model = StudentModel()
+student_model = st.session_state.student_model
 
 agent = TutorAgent()
 has_api_key = bool(os.getenv("LLM_API_KEY", "").strip())
@@ -92,6 +101,13 @@ with check_tab:
     student_work = st.text_area(
         "Your work (one equation per line)", key="student_work"
     )
+    suggested_skill = choose_next_difficulty(student_model)
+    practiced_skill = st.selectbox(
+        "Skill practiced",
+        SKILLS,
+        index=SKILLS.index(suggested_skill),
+        key="check_skill",
+    )
     if st.button("Check my work", key="check_button"):
         lines = student_work.splitlines()
         response = agent.handle(
@@ -107,6 +123,7 @@ with check_tab:
             st.error(response.message)
         else:
             for line in response.check_report.per_line:
+                student_model.observe(practiced_skill, correct=line.valid)
                 display = f"{line.index + 1}. {line.text}"
                 if line.valid:
                     st.success(display)
@@ -116,3 +133,15 @@ with check_tab:
                 st.error(response.check_report.message)
             else:
                 st.success(response.check_report.message)
+
+with st.sidebar:
+    st.subheader("Skill mastery")
+    for skill in SKILLS:
+        probability = student_model.mastery[skill]
+        st.progress(
+            probability,
+            text=f"{skill.title()} — {probability:.0%}",
+        )
+    st.caption(
+        f"Suggested next skill: {choose_next_difficulty(student_model)}"
+    )
