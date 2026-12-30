@@ -49,3 +49,9 @@ results with BFS, and never returns steps unless the verifier approves them.
 `src/solvex/hints.py` creates four progressive hint levels from verified A*
 paths. Student-work checking in `src/solvex/student_checker.py` remains
 unimplemented and raises `NotImplementedError`.
+
+`src/solvex/mal_rules.py` reuses `Rule` to generate candidate student mistakes
+and diagnose sign errors, partial distribution, one-sided operations, and
+combining unlike terms. Partial-distribution diagnosis requires the input
+`EquationState` to retain an unevaluated product; ordinary parsing may simplify
+brackets before this structure reaches the diagnostic rules.
