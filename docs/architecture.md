@@ -9,3 +9,8 @@ search can distinguish differently written states in its visited set. Its
 `Step` records the rule, explanation, justification, and before/after states.
 `classify()` identifies solved equations, contradictions, identities, and
 equations that still need solving.
+
+`src/solvex/parser.py` normalizes equation text, applies a character whitelist
+before calling SymPy's parser, converts decimal literals to exact rationals,
+and rejects unsupported symbols and non-finite values. `is_linear()` checks
+the polynomial degree after moving both sides to one side.
