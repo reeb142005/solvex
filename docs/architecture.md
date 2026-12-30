@@ -29,3 +29,7 @@ heuristic in `src/solvex/heuristic.py` counts six remaining-work features.
 On 100 seeded generated equations, BFS measured an overestimate in 84 of 283
 states along optimal paths, with a maximum gap of 1 rule application. This
 heuristic is retained as a search-ordering estimate; it is not admissible.
+
+`evaluation/baselines.py` provides a deterministic no-search baseline. It
+applies the first available successor in the fixed priority order: distribute,
+combine, clear fractions, move one term, divide, then swap sides.
