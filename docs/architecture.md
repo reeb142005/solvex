@@ -38,3 +38,7 @@ combine, clear fractions, move one term, divide, then swap sides.
 step, rejects transformations that scale both sides by a variable-dependent
 expression, checks candidate solutions by exact substitution, and confirms
 the reported solved, no-solution, or infinite-solution status.
+
+`tests/test_properties.py` uses Hypothesis to generate equations with known
+exact solutions and checks parsing, A* answers, verification, and agreement
+between BFS and A*.
