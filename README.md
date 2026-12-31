@@ -1,14 +1,18 @@
 # SolveX
 
-Project status: SolveX currently solves linear equations in one variable, where the variable can be any single letter. We are still working to improve it, and the latest version is always on our GitHub repository: https://github.com/reeb142005/solvex.git
+Project status: SolveX currently solves linear and quadratic equations in one
+lowercase letter variable and common calculus derivatives. We are still
+working to improve it, and the latest version is always on our GitHub
+repository: https://github.com/reeb142005/solvex.git
 The first deterministic calculus domain is differentiation of common
 expressions. It does not claim to cover every possible mathematical subject.
 
-SolveX is a Python algebra tutor for supported equations in one variable. It
-searches explicit algebra transformation rules, then independently verifies
-the proposed steps and final result before showing them. Use it through the
-Streamlit app or command-line interface; the core tutor does not require an
-API key.
+SolveX is a Python algebra tutor for supported equations and common
+derivatives. It searches explicit algebra transformation rules, independently
+verifies equation transformations and final results, and uses a separate
+deterministic calculus pipeline for derivatives. Use it through the Streamlit
+app or command-line interface; the core tutor does not require an API key or
+internet connection.
 
 ## The problem we solve
 
@@ -22,8 +26,8 @@ original equation.
 
 - **Solve:** Work through supported linear equations and quadratic equations
   in one lowercase letter variable. The solver offers A*, breadth-first search
-  (BFS), and greedy search;
-  quadratic answers retain the complete set of real roots.
+  (BFS), and greedy search. Quadratic answers retain the complete set of real
+  roots.
 - **Hint:** Reveal a verified solution progressively, from a next-move goal to
   a complete solution.
 - **Check my work:** Check student lines for equivalence to the preceding
@@ -35,16 +39,19 @@ original equation.
   fails verification.
 - **Skill mastery:** Check-my-work observations update Bayesian Knowledge
   Tracing estimates for algebra skills, shown in the Streamlit sidebar.
-- **Manual input:** Type an equation directly in the Streamlit text box or CLI.
-- **Optional photo input:** Local pix2tex recognizes formula text only. Review
-  or edit the candidate text, explicitly copy it into the equation field, and
-  press Solve separately before it is parsed.
+- **Manual input:** Type an equation directly in the Streamlit Solve text box
+  or CLI.
+- **Equation picture input:** Upload a formula picture in the Solve tab.
+  Local pix2tex recognizes formula text; review or edit it, copy it into the
+  equation field, then press Solve.
 - **Differentiation:** The Differentiate tab accepts text or a picture and
   supports common derivatives such as powers, sums, products, quotients,
   trigonometric functions, exponentials, and logarithms. The deterministic
   calculus pipeline verifies each derivative rule step. Whole-question pictures
   use local EasyOCR; formula pictures use local pix2tex. Both OCR paths show
   editable text before differentiation.
+- **Verified output:** Equation steps are checked by the independent verifier.
+  Derivative rule steps are checked against exact SymPy differentiation.
 
 ## Course concepts in the code
 
@@ -62,7 +69,7 @@ original equation.
 - **SymPy** for symbolic expression operations and exact rational algebra.
 - **Streamlit** for the interactive app.
 - **Matplotlib** for evaluation charts.
-- **pix2tex** as an optional local formula OCR dependency.
+- **pix2tex** for local formula OCR.
 - **EasyOCR** for local whole-question text recognition.
 - **pytest** and **Hypothesis** for tests.
 
@@ -89,10 +96,11 @@ python -m pip install --upgrade pip
 python -m pip install -e . -r requirements.txt
 ```
 
-Photo recognition is optional. Install it separately with
-`python -m pip install -e ".[ocr]"`. pix2tex brings additional PyTorch/model
-dependencies and downloads its model checkpoint when needed; setup can be
-platform-dependent.
+The standard requirements include pix2tex and EasyOCR. They bring additional
+PyTorch/model dependencies. pix2tex and EasyOCR download model files on first
+use, so first OCR recognition needs internet access. OCR setup can vary by
+platform. pix2tex's bundled timm may require a compatible Torch release; if
+the model import fails, use a pre-2.16 Torch release.
 
 ## Run SolveX
 
@@ -103,9 +111,12 @@ python -m solvex.cli solve "3(x-2)=x+4" --strategy astar --stats
 python -m solvex.cli hint "2x+3=11" --level 2
 python -m solvex.cli check "2x+3=11" --line "2x=8" --line "x=4"
 python -m solvex.cli check "2x+3=11" --file work.txt
+python -m solvex.cli differentiate "d/dx(x^2)"
 ```
 
-The `solve` strategy can be `astar`, `bfs`, or `greedy`. The check command
+The `solve` strategy can be `astar`, `bfs`, or `greedy`. The `differentiate`
+command accepts common forms such as `d/dx(x^2)`, `diff(x^2,x)`, and
+`differentiate x^2 with respect to x`. The check command
 accepts repeated `--line` values or a text file with one equation per line.
 
 ### Streamlit app
@@ -143,13 +154,13 @@ they are a selection, not recalculated aggregates.
 
 | Solver | Difficulty | Final-answer accuracy | Step validity rate | Average steps | Nodes expanded (avg) | Average time (ms) | Unverified outputs shown |
 |---|---|---:|---:|---:|---:|---:|---:|
-| astar | easy | 30/30 (100.0%) | 30/30 (100.0%) | 1.00 | 1.00 | 6.83 | 0 |
-| astar | hard | 30/30 (100.0%) | 90/90 (100.0%) | 3.00 | 7.30 | 66.42 | 0 |
-| astar | quadratic | 20/20 (100.0%) | 39/39 (100.0%) | 1.95 | 1.95 | 14.77 | 0 |
-| bfs | hard | 30/30 (100.0%) | 90/90 (100.0%) | 3.00 | 9.40 | 42.64 | 0 |
-| greedy | hard | 30/30 (100.0%) | 119/119 (100.0%) | 3.97 | 3.97 | 28.42 | 0 |
-| fixed_order | hard | 30/30 (100.0%) | 119/119 (100.0%) | 3.97 | n/a | 9.36 | 0 |
-| astar | special | 6/6 (100.0%) | n/a | 0.00 | 0.00 | 1.01 | 0 |
+| astar | easy | 30/30 (100.0%) | 30/30 (100.0%) | 1.00 | 1.00 | 6.19 | 0 |
+| astar | hard | 30/30 (100.0%) | 90/90 (100.0%) | 3.00 | 7.60 | 30.22 | 0 |
+| astar | quadratic | 20/20 (100.0%) | 40/40 (100.0%) | 2.00 | 2.00 | 10.77 | 0 |
+| bfs | hard | 30/30 (100.0%) | 90/90 (100.0%) | 3.00 | 9.77 | 20.18 | 0 |
+| greedy | hard | 30/30 (100.0%) | 120/120 (100.0%) | 4.00 | 4.00 | 12.92 | 0 |
+| fixed_order | hard | 30/30 (100.0%) | 120/120 (100.0%) | 4.00 | n/a | 4.33 | 0 |
+| astar | special | 6/6 (100.0%) | n/a | 0.00 | 0.00 | 0.49 | 0 |
 
 Charts generated from the same evaluation data:
 
@@ -185,9 +196,9 @@ AI_USAGE.md                 AI-assisted work log
 - Check-my-work diagnoses cover common mistakes, not every possible error.
   Parsing can simplify bracket structure, which may limit recognition of some
   partial-distribution mistakes.
-- OCR is optional, may return LaTeX-like text that needs editing, and has not
-  been measured on the required local image set. pix2tex installation and
-  checkpoint downloads may require additional setup.
+- OCR is optional, may return text that needs editing, and has not been measured
+  on the required local image set. pix2tex and EasyOCR model downloads may
+  require internet access and platform-specific setup.
 - Calculus differentiation currently covers common powers, sums, products,
   quotients, trigonometric, exponential, and logarithmic expressions. It does
   not cover every possible mathematical subject or every symbol.
