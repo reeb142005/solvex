@@ -3,7 +3,7 @@
 import pytest
 import sympy
 
-from evaluation.baselines import _normalize_llm_answer, solve_fixed_order
+from evaluation.baselines import solve_fixed_order
 from solvex.parser import parse_equation
 from solvex.search import solve
 from solvex.state import EquationState, Status
@@ -67,19 +67,6 @@ def test_fixed_order_handles_quadratics(
     assert not result.hit_limit
     assert verify_result(initial, result).ok
     assert result.path[-1].after.solutions == expected_roots
-
-
-@pytest.mark.parametrize(
-    ("answer", "expected"),
-    [
-        ("x = {1/2, -3}", "{-3, 1/2}"),
-        ("x = 2 or x = -1", "{-1, 2}"),
-    ],
-)
-def test_llm_answer_normalizes_quadratic_root_sets(
-    answer: str, expected: str
-) -> None:
-    assert _normalize_llm_answer(answer) == (expected, "solved")
 
 
 def test_fixed_order_stops_at_step_limit() -> None:

@@ -25,19 +25,17 @@ from evaluation.baselines import (
     BFSBaseline,
     BaselineResult,
     FixedOrderBaseline,
-    LLMOnlyBaseline,
+    GreedyBaseline,
 )
 
 DEFAULT_DATASET = Path(__file__).resolve().parents[1] / "data" / "problems.json"
 DEFAULT_OUTPUT_DIR = Path(__file__).resolve().parent / "results"
-SOLVER_ORDER = ("astar", "bfs", "fixed_order", "llm_only")
+SOLVER_ORDER = ("astar", "bfs", "greedy", "fixed_order")
 DIFFICULTY_ORDER = ("easy", "medium", "hard", "quadratic", "special")
 CSV_FIELDS = (
     "evaluation_date",
     "python_version",
     "seed",
-    "llm_model_name",
-    "llm_response_date",
     "problem_id",
     "difficulty",
     "text",
@@ -140,7 +138,6 @@ def _row_for_result(
     evaluation_date: str,
     python_version: str,
     seed: int,
-    llm_model_name: str,
 ) -> dict[str, Any]:
     """Flatten one problem/solver result into a CSV row."""
     valid_steps = sum(result.step_validity)
@@ -151,8 +148,6 @@ def _row_for_result(
         "evaluation_date": evaluation_date,
         "python_version": python_version,
         "seed": seed,
-        "llm_model_name": llm_model_name,
-        "llm_response_date": result.model_date or "",
         "problem_id": problem["id"],
         "difficulty": problem["difficulty"],
         "text": problem["text"],
@@ -247,8 +242,6 @@ def write_summary_from_csv(csv_path: Path, summary_path: Path) -> None:
         ("evaluation_date", "Evaluation date"),
         ("python_version", "Python version"),
         ("seed", "Dataset seed"),
-        ("llm_model_name", "LLM model name"),
-        ("llm_response_date", "LLM response date"),
     )
     metadata_lines = []
     for field, label in metadata_fields:
@@ -333,15 +326,15 @@ def _chart_accuracy(rows: list[dict[str, str]], output_dir: Path) -> None:
 
 
 def _chart_nodes_expanded(rows: list[dict[str, str]], output_dir: Path) -> None:
-    """Plot mean expanded nodes for A* and BFS by difficulty from CSV data."""
+    """Plot mean expanded nodes for A*, BFS, and greedy by difficulty."""
     difficulties = [name for name in DIFFICULTY_ORDER if any(
-        row["difficulty"] == name and row["solver"] in ("astar", "bfs")
+        row["difficulty"] == name and row["solver"] in ("astar", "bfs", "greedy")
         for row in rows
     )]
     positions = list(range(len(difficulties)))
-    width = 0.36
+    width = 0.24
     figure, axis = plt.subplots(figsize=(8, 5))
-    for solver_index, solver in enumerate(("astar", "bfs")):
+    for solver_index, solver in enumerate(("astar", "bfs", "greedy")):
         values = []
         for difficulty in difficulties:
             selected = [
@@ -353,12 +346,12 @@ def _chart_nodes_expanded(rows: list[dict[str, str]], output_dir: Path) -> None:
             ]
             values.append(sum(selected) / len(selected) if selected else float("nan"))
         offsets = [
-            position + (solver_index - 0.5) * width for position in positions
+            position + (solver_index - 1) * width for position in positions
         ]
         axis.bar(offsets, values, width=width, label=solver)
     axis.set_xticks(positions, difficulties)
     axis.set_ylabel("Mean nodes expanded")
-    axis.set_title("Search effort: A* vs BFS")
+    axis.set_title("Search effort: A* vs BFS vs greedy")
     axis.legend()
     figure.tight_layout()
     figure.savefig(output_dir / "nodes_expanded_astar_vs_bfs.png")
@@ -411,20 +404,16 @@ def run_evaluation(
     solvers: tuple[tuple[str, _Baseline], ...] = (
         ("astar", AStarBaseline()),
         ("bfs", BFSBaseline()),
+        ("greedy", GreedyBaseline()),
         ("fixed_order", FixedOrderBaseline()),
-        ("llm_only", LLMOnlyBaseline()),
     )
     evaluation_date = date.today().isoformat()
     python_version = platform.python_version()
     measured_results: list[tuple[dict[str, Any], str, BaselineResult]] = []
-    model_names = set()
     for problem in selected:
         for solver_name, solver in solvers:
             result = solver.run(problem["text"])
             measured_results.append((problem, solver_name, result))
-            if solver_name == "llm_only" and result.model_name:
-                model_names.add(result.model_name)
-    llm_model_name = ", ".join(sorted(model_names)) if model_names else "not configured"
 
     rows = [
         _row_for_result(
@@ -434,7 +423,6 @@ def run_evaluation(
             evaluation_date,
             python_version,
             seed,
-            llm_model_name,
         )
         for problem, solver_name, result in measured_results
     ]
