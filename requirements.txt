@@ -3,4 +3,3 @@ pytest
 hypothesis
 streamlit
 matplotlib
-python-dotenv

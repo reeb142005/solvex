@@ -23,35 +23,6 @@ def test_agent_returns_verified_solution() -> None:
     assert response.search_stats["strategy"] == "astar"
 
 
-def test_agent_uses_requested_strategy_and_optional_rewording(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    import solvex.agent
-
-    monkeypatch.setattr(
-        solvex.agent.llm,
-        "explain_steps",
-        lambda steps: ["A friendly verified rewording." for _step in steps],
-    )
-
-    response = TutorAgent().handle(
-        Request(
-            kind="solve",
-            equation="2x+3=11",
-            strategy="bfs",
-            use_llm_explanations=True,
-        )
-    )
-
-    assert response.ok and response.verified
-    assert response.search_stats is not None
-    assert response.search_stats["strategy"] == "bfs"
-    assert all(
-        step.explanation == "A friendly verified rewording."
-        for step in response.steps
-    )
-
-
 def test_agent_returns_friendly_parse_error() -> None:
     response = TutorAgent().handle(Request(kind="solve", equation="x + = 3"))
 

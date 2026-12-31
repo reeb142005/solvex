@@ -31,7 +31,6 @@ def _build_parser() -> CLIArgumentParser:
     solve_parser.add_argument(
         "--strategy", choices=("astar", "bfs", "greedy"), default="astar"
     )
-    solve_parser.add_argument("--explain", action="store_true")
     solve_parser.add_argument("--stats", action="store_true")
 
     hint_parser = commands.add_parser("hint")
@@ -114,7 +113,6 @@ def main(argv: list[str] | None = None) -> int:
                 kind="solve",
                 equation=args.equation,
                 strategy=args.strategy,
-                use_llm_explanations=args.explain,
             )
         )
         return _show_solve_response(response, args.stats)

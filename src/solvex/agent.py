@@ -1,10 +1,9 @@
 """Orchestrate parsing, solving, verification, hints, and work checking."""
 
-import logging
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from typing import Callable, Literal
 
-from solvex import hints, llm, student_checker
+from solvex import hints, student_checker
 from solvex.parser import ParseError, is_supported_equation, parse_equation
 from solvex.search import SearchResult, SearchStrategy, solve
 from solvex.state import EquationState, Status, Step, classify
@@ -14,7 +13,6 @@ from solvex.verifier import VerificationReport, verify_result
 RequestKind = Literal["solve", "hint", "check"]
 SearchFunction = Callable[..., SearchResult]
 SearchStats = dict[str, int | float | str | bool]
-LOGGER = logging.getLogger(__name__)
 
 
 @dataclass
@@ -26,7 +24,6 @@ class Request:
     hint_level: int = 1
     student_lines: list[str] = field(default_factory=list)
     strategy: SearchStrategy = "astar"
-    use_llm_explanations: bool = False
 
 
 @dataclass
@@ -196,22 +193,6 @@ class TutorAgent:
 
         trace.append(f"The {result.strategy.upper()} result was verified.")
         steps = list(result.path)
-        if request.use_llm_explanations and steps:
-            try:
-                explanations = llm.explain_steps(steps)
-            except llm.LLMConfigurationError as error:
-                LOGGER.warning(
-                    "LLM configuration is invalid; using templates: %s", error
-                )
-                trace.append("LLM explanations unavailable; using stored explanations.")
-            else:
-                steps = [
-                    replace(step, explanation=explanation)
-                    for step, explanation in zip(steps, explanations)
-                ]
-                trace.append(
-                    "Optional LLM rewording was requested; verified steps were retained."
-                )
 
         message = self._final_message(equation, result)
         return Response(

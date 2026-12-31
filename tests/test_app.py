@@ -14,7 +14,6 @@ APP_PATH = Path(__file__).resolve().parents[1] / "app.py"
 def test_solve_tab_shows_verified_steps_and_final_answer(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setenv("LLM_API_KEY", "")
     app = AppTest.from_file(str(APP_PATH)).run()
 
     app.text_input(key="solve_equation").set_value("2x+3=11")
@@ -22,7 +21,6 @@ def test_solve_tab_shows_verified_steps_and_final_answer(
 
     assert not app.exception
     assert app.title[0].value == "SolveX - Every step, verified"
-    assert app.sidebar.toggle[0].disabled
     assert any("[verified]" in element.value for element in app.success)
     assert any("Solution: x = 4" in element.value for element in app.success)
 
@@ -30,7 +28,6 @@ def test_solve_tab_shows_verified_steps_and_final_answer(
 def test_check_tab_shows_a_wrong_line_and_agent_diagnosis(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setenv("LLM_API_KEY", "")
     app = AppTest.from_file(str(APP_PATH)).run()
 
     app.text_input(key="check_equation").set_value("x+3=7")
@@ -48,7 +45,6 @@ def test_check_tab_shows_a_wrong_line_and_agent_diagnosis(
 def test_check_observation_updates_mastery_and_sidebar_bars(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setenv("LLM_API_KEY", "")
     app = AppTest.from_file(str(APP_PATH)).run()
 
     model = app.session_state["student_model"]
@@ -65,7 +61,6 @@ def test_check_observation_updates_mastery_and_sidebar_bars(
 def test_ocr_text_requires_confirmation_then_a_separate_solve(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setenv("LLM_API_KEY", "")
     monkeypatch.setattr(
         solvex.ocr,
         "recognize_equation_image",

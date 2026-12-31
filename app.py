@@ -1,9 +1,6 @@
 """Streamlit user interface for the SolveX algebra tutor."""
 
-import os
-
 import streamlit as st
-from dotenv import load_dotenv
 
 from solvex.agent import Request, TutorAgent
 from solvex.ocr import (
@@ -19,7 +16,6 @@ from solvex.student_model import (
     choose_next_difficulty,
 )
 
-load_dotenv()
 st.set_page_config(page_title="SolveX - Every step, verified")
 st.title("SolveX - Every step, verified")
 
@@ -28,13 +24,6 @@ if "student_model" not in st.session_state:
 student_model = st.session_state.student_model
 
 agent = TutorAgent()
-has_api_key = bool(os.getenv("LLM_API_KEY", "").strip())
-use_llm_explanations = st.sidebar.toggle(
-    "Use LLM explanations",
-    value=False,
-    disabled=not has_api_key,
-    help=None if has_api_key else "Set LLM_API_KEY to enable LLM explanations.",
-)
 
 solve_tab, hint_tab, check_tab = st.tabs(
     ["Solve", "Hint", "Check my work"]
@@ -88,7 +77,6 @@ with solve_tab:
                 kind="solve",
                 equation=equation,
                 strategy=strategy,
-                use_llm_explanations=use_llm_explanations,
             )
         )
         if not response.ok or not response.verified:

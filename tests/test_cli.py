@@ -11,18 +11,14 @@ from solvex.state import Status
 
 @pytest.mark.parametrize("strategy", ["astar", "bfs", "greedy"])
 def test_solve_subcommand_prints_verified_steps_and_stats(
-    strategy: str,
-    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+    strategy: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    monkeypatch.setenv("LLM_API_KEY", "")
-
     exit_code = cli.main(
         [
             "solve",
             "2x+3=11",
             "--strategy",
             strategy,
-            "--explain",
             "--stats",
         ]
     )
