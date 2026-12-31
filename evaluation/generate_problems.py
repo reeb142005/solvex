@@ -9,7 +9,7 @@ from fractions import Fraction
 from math import lcm
 from pathlib import Path
 
-GENERATOR_VERSION = "1.1"
+GENERATOR_VERSION = "1.2"
 DEFAULT_SEED = 42
 DEFAULT_OUTPUT = Path(__file__).resolve().parents[1] / "data" / "problems.json"
 
@@ -34,17 +34,31 @@ def _solution(rng: random.Random) -> Fraction:
     return Fraction(numerator, denominator)
 
 
+def _variable(rng: random.Random, index: int) -> str:
+    """Use x for most problems and a varied lowercase letter for a share."""
+    if index % 3 != 0:
+        return "x"
+    return rng.choice(("y", "z", "a", "t", "m"))
+
+
 def _make_easy_problem(rng: random.Random, index: int) -> dict[str, object]:
     """Build a one-step equation backwards from its known solution."""
     solution = Fraction(rng.randint(-12, 12))
+    variable = _variable(rng, index)
     if rng.choice(("add", "multiply")) == "add":
         shift = Fraction(rng.choice(tuple(range(-10, 0)) + tuple(range(1, 11))))
-        text = f"x {_signed_constant(shift)} = {_format_fraction(solution + shift)}"
+        text = (
+            f"{variable} {_signed_constant(shift)} = "
+            f"{_format_fraction(solution + shift)}"
+        )
     else:
         coefficient = Fraction(rng.randint(2, 9))
         if rng.choice((True, False)):
             coefficient = -coefficient
-        text = f"{_format_fraction(coefficient)}*x = {_format_fraction(coefficient * solution)}"
+        text = (
+            f"{_format_fraction(coefficient)}*{variable} = "
+            f"{_format_fraction(coefficient * solution)}"
+        )
     return {
         "id": f"easy-{index:03d}",
         "difficulty": "easy",
@@ -57,6 +71,7 @@ def _make_easy_problem(rng: random.Random, index: int) -> dict[str, object]:
 def _make_medium_problem(rng: random.Random, index: int) -> dict[str, object]:
     """Build a two-step equation with a negative or fractional constant."""
     solution = _solution(rng)
+    variable = _variable(rng, index)
     coefficient = Fraction(rng.choice((-5, -4, -3, -2, 2, 3, 4, 5)))
     constant = rng.choice(
         (
@@ -70,7 +85,7 @@ def _make_medium_problem(rng: random.Random, index: int) -> dict[str, object]:
     )
     result = coefficient * solution + constant
     text = (
-        f"{_format_fraction(coefficient)}*x {_signed_constant(constant)} "
+        f"{_format_fraction(coefficient)}*{variable} {_signed_constant(constant)} "
         f"= {_format_fraction(result)}"
     )
     return {
@@ -85,6 +100,7 @@ def _make_medium_problem(rng: random.Random, index: int) -> dict[str, object]:
 def _make_hard_problem(rng: random.Random, index: int) -> dict[str, object]:
     """Build a bracketed, fractional equation with variables on both sides."""
     solution = _solution(rng)
+    variable = _variable(rng, index)
     denominator = rng.choice((2, 3, 4, 5))
     numerator = rng.choice((-7, -6, -5, -4, -3, -2, 2, 3, 4, 5, 6, 7))
     while Fraction(numerator, denominator).denominator == 1:
@@ -104,9 +120,10 @@ def _make_hard_problem(rng: random.Random, index: int) -> dict[str, object]:
     )
 
     text = (
-        f"({numerator}*(x {_signed_constant(bracket_constant)}))/{denominator} "
+        f"({numerator}*({variable} {_signed_constant(bracket_constant)}))/"
+        f"{denominator} "
         f"{_signed_constant(outside_constant)} = "
-        f"{_format_fraction(right_coefficient)}*x"
+        f"{_format_fraction(right_coefficient)}*{variable}"
         f"{' ' + _signed_constant(right_constant) if right_constant else ''}"
     )
     return {
@@ -131,12 +148,15 @@ def _format_polynomial_term(coefficient: Fraction, term: str) -> str:
 
 
 def _format_quadratic(
-    leading: Fraction, linear: Fraction, constant: Fraction
+    leading: Fraction,
+    linear: Fraction,
+    constant: Fraction,
+    variable: str,
 ) -> str:
     """Render a quadratic polynomial without decimal approximations."""
     terms = [
-        (leading, "x^2"),
-        (linear, "x"),
+        (leading, f"{variable}^2"),
+        (linear, variable),
         (constant, ""),
     ]
     rendered = ""
@@ -160,6 +180,7 @@ def _make_quadratic_problem(rng: random.Random, index: int) -> dict[str, object]
         for numerator in (-3, -2, -1, 0, 1, 2, 3)
         for denominator in (1, 2, 3)
     )
+    variable = _variable(rng, index)
     first_root = rng.choice(root_pool)
     if index % 5 == 0:
         second_root = first_root
@@ -173,7 +194,7 @@ def _make_quadratic_problem(rng: random.Random, index: int) -> dict[str, object]
     leading = Fraction(scale)
     linear = -leading * (first_root + second_root)
     constant = leading * first_root * second_root
-    text = f"{_format_quadratic(leading, linear, constant)} = 0"
+    text = f"{_format_quadratic(leading, linear, constant, variable)} = 0"
     expected_roots = sorted({first_root, second_root})
     return {
         "id": f"quadratic-{index:03d}",
@@ -190,9 +211,9 @@ def _special_problems() -> list[dict[str, object]]:
         ("no-solution-01", "2x+1=2x+3", "no_solution"),
         ("no-solution-02", "x+4=x+2", "no_solution"),
         ("identity-01", "2x+1=2x+1", "infinite"),
-        ("identity-02", "3=3", "infinite"),
+        ("identity-02", "y=y", "infinite"),
         ("invalid-01", "x+ = 4", "invalid"),
-        ("invalid-02", "2y+1=5", "invalid"),
+        ("invalid-02", "2y+1=5=6", "invalid"),
     )
     return [
         {

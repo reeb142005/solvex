@@ -3,6 +3,7 @@
 import ast
 import json
 import operator
+from string import ascii_lowercase
 from collections import Counter
 from fractions import Fraction
 from pathlib import Path
@@ -32,7 +33,7 @@ def _evaluate_exact(node: ast.AST, solution: Fraction) -> Fraction:
     """Evaluate generated arithmetic using only exact Fraction operations."""
     if isinstance(node, ast.Constant) and isinstance(node.value, int):
         return Fraction(node.value)
-    if isinstance(node, ast.Name) and node.id == "x":
+    if isinstance(node, ast.Name) and node.id in ascii_lowercase:
         return solution
     if isinstance(node, ast.UnaryOp):
         value = _evaluate_exact(node.operand, solution)
@@ -130,8 +131,18 @@ def test_checked_in_dataset_has_required_counts_and_expected_answers() -> None:
     ]
     assert all("(" in problem["text"] for problem in hard_problems)
     assert all("/" in problem["text"] for problem in hard_problems)
-    assert all("x" in problem["text"].split("=")[1] for problem in hard_problems)
+    assert all(
+        str(parse_equation(problem["text"]).var)
+        in problem["text"].split("=")[1]
+        for problem in hard_problems
+    )
     assert all("-" in problem["text"] or "/" in problem["text"] for problem in medium_problems)
+    variables = {
+        str(parse_equation(problem["text"]).var)
+        for problem in problems
+        if problem["expected_status"] != "invalid"
+    }
+    assert len(variables) > 1
 
 
 def test_generation_is_reproducible_and_writes_header(tmp_path: Path) -> None:
