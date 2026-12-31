@@ -106,3 +106,25 @@ details are marked TODO rather than inferred.
   supported syntax. Handwriting accuracy is unknown and must not be assumed.
   No ten-image, team-collected corpus was available for this change, so the
   evaluation reports `not_run` and makes no accuracy claim.
+
+## D6 — Any lowercase single-letter variable
+
+- **ID:** D6
+- **Date:** 2026-12-31
+- **Decision:** Detect one lowercase letter variable automatically and store it
+  on `EquationState.var`. A parser input must contain exactly one distinct
+  lowercase letter symbol. The default `Symbol("x")` remains only for states
+  constructed directly by tests or code that does not parse text.
+- **Context:** The original parser and rule text assumed `x`. The requested
+  upgrade must preserve x behavior while accepting y, z, a, t, m, and other
+  lowercase single-letter variables.
+- **Alternatives considered:** Keep a fixed x-only parser; accept multi-letter
+  names; allow any letter case.
+- **Why we chose this:** A restricted local_dict mapping a-z to
+  `sympy.Symbol(letter)` prevents SymPy built-in names from being selected.
+  Lowercase-only syntax keeps the whitelist small and makes exactly-one
+  variable detection explicit. A variable-free statement is classified by
+  exact truth/falsity instead of being guessed as an equation.
+- **Trade-offs:** Words such as `sin` or `lambda` split into several letters
+  and are rejected as multiple variables. Uppercase letters are rejected.
+  Multi-letter variable names are out of scope.

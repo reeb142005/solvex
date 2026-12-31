@@ -3,7 +3,8 @@
 ## Project summary
 
 SolveX is a verified, step-by-step algebra tutor. It solves supported linear
-and quadratic equations with its own transformation rules and search, checks
+and quadratic equations in one lowercase letter variable with its own
+transformation rules and search, checks
 each step and the complete quadratic root set, and can provide hints or
 diagnose a student's work. A Bayesian Knowledge Tracing model estimates
 mastery for transformation skills.

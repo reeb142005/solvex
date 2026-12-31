@@ -10,7 +10,8 @@ verified work but must not choose or determine the answer.
 
 ## 2. Scope
 
-SolveX solves linear equations in one variable, `x`, with integer or fraction
+SolveX solves linear equations in one variable, where the variable may be any
+single lowercase letter, with integer or fraction
 coefficients. Supported forms include brackets, fractions, and variables on
 both sides of the equality. The parser must reject unsupported input rather
 than silently interpreting it.
@@ -29,7 +30,7 @@ whitelist grammar, and supported fraction notation: **TODO**.
 
 | Mode | Inputs | Outputs |
 |---|---|---|
-| **Solve** | Equation text | A sequence of algebra steps with each step marked/treated as verified, followed by the solution classification: a value for `x`, no solution, or infinitely many solutions. Exact response format: **TODO**. |
+| **Solve** | Equation text | A sequence of algebra steps with each step marked/treated as verified, followed by the solution classification: a value for the detected variable, no solution, or infinitely many solutions. Exact response format: **TODO**. |
 | **Hint** | Equation text; hint level | A hint for progressing on that equation. Hint levels and how much information each reveals: **TODO**. |
 | **Check my work** | Equation text; student's ordered solution lines; skill being practiced | The first line that fails verification and a diagnosis. Line syntax and diagnosis categories: **TODO**. If no submitted line is wrong, report that all submitted lines were verified; handling an incomplete solution: **TODO**. Each submitted line also updates the selected skill's mastery estimate. |
 
@@ -67,12 +68,21 @@ Their exact user-facing error text is **TODO**.
 | 8 | `(3/4)x - 1/2 = 1` | `x = 2` |
 | 9 | `5 - 2(x - 1) = x + 1` | `x = 2` |
 | 10 | `x + = 3` | Invalid: malformed equation |
-| 11 | `2y + 1 = 5` | Invalid: variable other than `x` |
+| 11 | `2y + 1 = 5` | `y = 2` |
 | 12 | `__import__('os')` | Invalid: not an equation in the input whitelist |
 | 13 | `x^2 - 5x + 6 = 0` | `x` is `2` or `3` |
 | 14 | `x^2 - 2 = 0` | `x` is `-sqrt(2)` or `sqrt(2)` |
 | 15 | `x^2 + 1 = 0` | No real solution |
 | 16 | `x^3 = 4` | Unsupported degree; no solution is guessed |
+| 17 | `x=y+1` | Invalid: more than one variable |
+| 18 | `3=5` | Invalid: no variable; statement is false |
+| 19 | `X=1` | Invalid: uppercase letters are not supported |
+| 20 | `E+1=2` | Invalid: uppercase letters are not supported |
+| 21 | `I=1` | Invalid: uppercase letters are not supported |
+| 22 | `sin(x)=1` | Invalid: more than one variable |
+| 23 | `lambda=1` | Invalid: more than one variable |
+| 24 | `__import__('os').system('dir')=1` | Invalid: illegal character |
+| 25 | `"!" * 300 + "=1"` | Invalid: illegal character |
 
 For every accepted solvable input, verify every displayed transformation
 exactly; do not accept a correct final answer as a substitute for step checks.

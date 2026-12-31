@@ -1,5 +1,7 @@
 # SolveX
 
+Project status: SolveX currently solves linear equations in one variable, where the variable can be any single letter. We are still working to improve it, and the latest version is always on our GitHub repository: https://github.com/reeb142005/solvex.git
+
 SolveX is a Python algebra tutor for supported equations in one variable. It
 searches explicit algebra transformation rules, then independently verifies
 the proposed steps and final result before showing them. Use it through the
@@ -17,7 +19,8 @@ original equation.
 ## Features
 
 - **Solve:** Work through supported linear equations and quadratic equations
-  in `x`. The solver offers A*, breadth-first search (BFS), and greedy search;
+  in one lowercase letter variable. The solver offers A*, breadth-first search
+  (BFS), and greedy search;
   quadratic answers retain the complete set of real roots.
 - **Hint:** Reveal a verified solution progressively, from a next-move goal to
   a complete solution.
@@ -30,6 +33,7 @@ original equation.
   fails verification.
 - **Skill mastery:** Check-my-work observations update Bayesian Knowledge
   Tracing estimates for algebra skills, shown in the Streamlit sidebar.
+- **Manual input:** Type an equation directly in the Streamlit text box or CLI.
 - **Optional photo input:** Local pix2tex recognizes formula text only. Review
   or edit the candidate text, explicitly copy it into the equation field, and
   press Solve separately before it is parsed.
@@ -161,7 +165,8 @@ AI_USAGE.md                 AI-assisted work log
 ## Limitations
 
 - The parser whitelists supported equation syntax and the tutor is limited to
-  polynomial equations in `x` of degree at most two. Inequalities, systems of
+  polynomial equations in one lowercase letter variable of degree at most two.
+  Inequalities, systems of
   equations, word problems, and higher-degree polynomials are unsupported.
 - Quadratic solutions are real roots; equations with no real roots are
   reported as having no real solution.

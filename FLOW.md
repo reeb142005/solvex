@@ -3,11 +3,13 @@
 ## Manual equation
 
 1. The user types an equation in the Streamlit text box or CLI.
-2. `parse_equation` applies the whitelist and creates an exact `EquationState`.
+2. `parse_equation` applies the lowercase-letter whitelist, detects the single
+   variable, and creates an exact `EquationState`.
 3. `TutorAgent` checks that the equation is supported.
 4. `solve` searches explicit rules with BFS, A*, or greedy search.
 5. `verify_result` independently checks every transition and the final answer.
-6. The app or CLI displays the rule-template explanation, verified badge, and final answer.
+6. The app or CLI displays the detected variable, rule-template explanation,
+   verified badge, and final answer.
 
 ## Picture equation
 
