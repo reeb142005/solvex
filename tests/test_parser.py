@@ -46,20 +46,58 @@ def test_parse_equation_valid(
 
 
 @pytest.mark.parametrize(
+    ("text", "variable"),
+    [
+        ("2y+3=11", "y"),
+        ("3(t-2)=t+4", "t"),
+        ("a/3+1/2=2", "a"),
+        ("z/2=3", "z"),
+        ("m+1=4", "m"),
+    ],
+)
+def test_parse_equation_detects_any_lowercase_variable(
+    text: str, variable: str
+) -> None:
+    state = parse_equation(text)
+
+    assert state.var == sympy.Symbol(variable)
+
+
+@pytest.mark.parametrize(
     ("text", "message"),
     [
         ("", "empty"),
         ("2x+3", "missing"),
         ("2x=3=4", "multiple"),
-        ("x=y+1", "variable 'x'"),
+        ("x=y+1", "one variable"),
         ("__import__('os').system('dir')=1", "illegal character"),
         ("1..2=x", "decimal point"),
         ("1/0 = x", "infinity or undefined"),
+        ("3=5", "no variable"),
+        ("3=3", "no variable"),
+        ("X=1", "Uppercase"),
+        ("E+1=2", "Uppercase"),
+        ("I=1", "Uppercase"),
+        ("sin(x)=1", "one variable"),
+        ("lambda=1", "one variable"),
+        ("!" * 300 + "=1", "illegal character"),
     ],
 )
 def test_parse_equation_rejects_invalid_input(text: str, message: str) -> None:
     with pytest.raises(ParseError, match=message):
         parse_equation(text)
+
+
+def test_multiple_variables_report_the_detected_letters() -> None:
+    with pytest.raises(ParseError, match="I found x and y"):
+        parse_equation("x=y+1")
+
+
+def test_no_variable_reports_exact_statement_truth() -> None:
+    with pytest.raises(ParseError, match="statement is false"):
+        parse_equation("3=5")
+    with pytest.raises(ParseError, match="statement is true"):
+        parse_equation("3=3")
 
 
 def test_is_linear() -> None:

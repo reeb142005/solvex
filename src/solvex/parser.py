@@ -1,7 +1,7 @@
 """Parse and validate supported school-algebra equations."""
 
 import re
-from tokenize import TokenError
+from string import ascii_lowercase
 
 import sympy
 from sympy.parsing.sympy_parser import (
@@ -15,7 +15,7 @@ from sympy.polys.polyerrors import PolynomialError
 
 from solvex.state import EquationState
 
-_ALLOWED_INPUT = re.compile(r"[0-9x+\-*/^().= ]+")
+_ALLOWED_INPUT = re.compile(r"[0-9a-z+\-*/^().= ]+")
 _TRANSFORMATIONS = standard_transformations + (
     implicit_multiplication_application,
     convert_xor,
@@ -28,7 +28,9 @@ _PARSE_GLOBALS = {
     "Rational": sympy.Rational,
     "Symbol": sympy.Symbol,
 }
-_ALLOWED_VARIABLE = sympy.Symbol("x")
+_LOCAL_SYMBOLS = {
+    letter: sympy.Symbol(letter) for letter in ascii_lowercase
+}
 
 
 class ParseError(ValueError):
@@ -42,9 +44,13 @@ def parse_equation(text: str) -> EquationState:
         raise ParseError("Equation cannot be empty.")
 
     if not _ALLOWED_INPUT.fullmatch(normalized):
-        invalid_characters = set(normalized) - set("0123456789x+-*/^().= ")
+        invalid_characters = set(normalized) - set("0123456789abcdefghijklmnopqrstuvwxyz+-*/^().= ")
+        if any(char.isupper() for char in normalized):
+            raise ParseError(
+                "Uppercase letters are not supported; use a lowercase variable."
+            )
         if invalid_characters and all(char.isalpha() for char in invalid_characters):
-            raise ParseError("Only variable 'x' is supported.")
+            raise ParseError("Only lowercase letters a-z are supported.")
         raise ParseError("Equation contains an illegal character.")
 
     for index, character in enumerate(normalized):
@@ -67,32 +73,59 @@ def parse_equation(text: str) -> EquationState:
     if not left_text.strip() or not right_text.strip():
         raise ParseError("Both sides of the equation must be non-empty.")
 
+    detected_letters = set(re.findall(r"[a-z]", normalized))
+    if len(detected_letters) > 1:
+        names = sorted(detected_letters)
+        found = ", ".join(names[:-1]) + " and " + names[-1]
+        raise ParseError(
+            "SolveX supports one variable per equation; "
+            f"I found {found}"
+        )
+    detected_variable = (
+        sympy.Symbol(next(iter(detected_letters)))
+        if detected_letters
+        else None
+    )
+
     # Prevent Python tokenization from mistaking the coefficient in 0x for hex.
-    left_text = re.sub(r"(?<!\d)0(?=x)", "0*", left_text)
-    right_text = re.sub(r"(?<!\d)0(?=x)", "0*", right_text)
+    left_text = re.sub(r"(?<!\d)0(?=[a-z])", "0*", left_text)
+    right_text = re.sub(r"(?<!\d)0(?=[a-z])", "0*", right_text)
     try:
         lhs = parse_expr(
             left_text,
-            local_dict={"x": _ALLOWED_VARIABLE},
+            local_dict=_LOCAL_SYMBOLS,
             global_dict=_PARSE_GLOBALS,
             transformations=_TRANSFORMATIONS,
         )
         rhs = parse_expr(
             right_text,
-            local_dict={"x": _ALLOWED_VARIABLE},
+            local_dict=_LOCAL_SYMBOLS,
             global_dict=_PARSE_GLOBALS,
             transformations=_TRANSFORMATIONS,
         )
-    except (IndexError, SyntaxError, TokenError) as error:
+    except Exception as error:
         raise ParseError("Equation contains an invalid expression.") from error
 
     for expression in (lhs, rhs):
-        if expression.free_symbols - {_ALLOWED_VARIABLE}:
-            raise ParseError("Only variable 'x' is supported.")
         if expression.has(sympy.zoo, sympy.nan, sympy.oo):
             raise ParseError("Equation cannot contain infinity or undefined values.")
 
-    return EquationState(lhs=lhs, rhs=rhs, var=_ALLOWED_VARIABLE)
+    symbols = lhs.free_symbols | rhs.free_symbols
+    if detected_variable is None:
+        truth = sympy.simplify(lhs - rhs) == 0
+        statement = "true" if truth else "false"
+        raise ParseError(
+            f"There is no variable. This statement is {statement}."
+        )
+    if symbols and symbols != {detected_variable}:
+        names = sorted(str(symbol) for symbol in symbols)
+        found = ", ".join(names[:-1]) + " and " + names[-1]
+        raise ParseError(
+            "SolveX supports one variable per equation; "
+            f"I found {found}"
+        )
+
+    return EquationState(lhs=lhs, rhs=rhs, var=detected_variable)
 
 
 def is_linear(state: EquationState) -> bool:
