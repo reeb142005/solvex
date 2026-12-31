@@ -111,6 +111,62 @@ def test_greedy_search_uses_the_supported_strategy() -> None:
     assert result.strategy == "greedy"
 
 
+@pytest.mark.parametrize("variable", ["x", "y", "z", "a", "t", "m"])
+@pytest.mark.parametrize("strategy", ["bfs", "astar"])
+def test_search_solves_any_single_letter_variable(
+    variable: str, strategy: str
+) -> None:
+    initial = parse_equation(f"2{variable}+3=11")
+    result = solve(initial, strategy=strategy)  # type: ignore[arg-type]
+
+    assert result.status is Status.SOLVED
+    assert result.path[-1].after == EquationState(
+        sympy.Symbol(variable), sympy.Integer(4), sympy.Symbol(variable)
+    )
+
+
+@pytest.mark.parametrize(
+    ("equation", "variable"),
+    [
+        ("2x+3=11", "y"),
+        ("3(x-2)=x+4", "z"),
+        ("x/3+1/2=2", "a"),
+        ("2x+5=x+9", "t"),
+        ("(x+1)/3=2", "m"),
+        ("5-2(x-1)=x+1", "y"),
+        ("2x=8", "z"),
+        ("x/2=3", "a"),
+        ("5=x+2", "t"),
+        ("3x-6=x+4", "m"),
+    ],
+)
+def test_renaming_x_preserves_search_and_numeric_solution(
+    equation: str, variable: str
+) -> None:
+    x_result = solve(parse_equation(equation), strategy="astar")
+    renamed = equation.replace("x", variable)
+    renamed_result = solve(parse_equation(renamed), strategy="astar")
+
+    assert len(x_result.path) == len(renamed_result.path)
+    assert [step.rule_name for step in x_result.path] == [
+        step.rule_name for step in renamed_result.path
+    ]
+    assert x_result.nodes_expanded == renamed_result.nodes_expanded
+    x_final = x_result.path[-1].after if x_result.path else parse_equation(equation)
+    renamed_final = (
+        renamed_result.path[-1].after
+        if renamed_result.path
+        else parse_equation(renamed)
+    )
+    x_value = x_final.rhs if x_final.lhs == x_final.var else x_final.lhs
+    renamed_value = (
+        renamed_final.rhs
+        if renamed_final.lhs == renamed_final.var
+        else renamed_final.lhs
+    )
+    assert sympy.simplify(x_value - renamed_value) == 0
+
+
 def test_default_heuristic_is_positive_for_unsolved_equation() -> None:
     assert heuristic.estimate(parse_equation("2x+3=11")) >= 1
 

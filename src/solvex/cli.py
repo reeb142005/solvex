@@ -60,6 +60,8 @@ def _show_solve_response(response: Response, show_stats: bool) -> int:
         print(response.message, file=sys.stderr)
         return 2
 
+    if response.variable is not None:
+        print(f"Solving for: {response.variable}")
     for index, step in enumerate(response.steps, start=1):
         print(
             f"{index}. {step.before.pretty()} -> {step.after.pretty()} [verified]"
@@ -126,6 +128,8 @@ def main(argv: list[str] | None = None) -> int:
         if not response.verified:
             print(response.message, file=sys.stderr)
             return 2
+        if response.variable is not None:
+            print(f"Solving for: {response.variable}")
         print(response.message)
         return 0
 

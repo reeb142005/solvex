@@ -82,6 +82,8 @@ with solve_tab:
         if not response.ok or not response.verified:
             st.error(response.message)
         else:
+            if response.variable is not None:
+                st.caption(f"Solving for: {response.variable}")
             for index, step in enumerate(response.steps, start=1):
                 st.success(
                     f"{index}. {step.before.pretty()} -> {step.after.pretty()} "
@@ -125,6 +127,8 @@ with hint_tab:
         if not response.ok or not response.verified:
             st.error(response.message)
         else:
+            if response.variable is not None:
+                st.caption(f"Solving for: {response.variable}")
             st.info(response.message)
 
 with check_tab:

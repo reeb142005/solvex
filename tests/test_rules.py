@@ -115,13 +115,16 @@ def test_move_term_does_not_move_non_linear_variable_terms() -> None:
     assert rule.apply(quadratic) == []
 
 
-def test_divide_by_coefficient() -> None:
+@pytest.mark.parametrize("variable", ["x", "y", "z", "a", "t", "m"])
+def test_divide_by_coefficient(variable: str) -> None:
     rule = RULES_BY_NAME["divide_by_coefficient"]
-    successors = rule.apply(EquationState(3 * x, sympy.Integer(12)))
+    var = sympy.Symbol(variable)
+    successors = rule.apply(EquationState(3 * var, sympy.Integer(12), var))
 
     assert len(successors) == 1
-    assert successors[0][0] == EquationState(x, sympy.Integer(4))
+    assert successors[0][0] == EquationState(var, sympy.Integer(4), var)
     assert "Divide both sides by 3" in successors[0][1]
+    assert f"isolate {variable}" in successors[0][1]
 
 
 def test_divide_by_rational_coefficient() -> None:

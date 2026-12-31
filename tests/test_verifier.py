@@ -64,6 +64,15 @@ def test_check_solution_uses_exact_substitution() -> None:
     assert not check_solution(original, 0.3333333333333333)
 
 
+@pytest.mark.parametrize("variable", ["x", "y", "z", "a", "t", "m"])
+def test_check_step_and_solution_work_for_any_letter(variable: str) -> None:
+    original = parse_equation(f"2{variable}+3=11")
+    after = parse_equation(f"2{variable}=8")
+
+    assert check_step(original, after).ok
+    assert check_solution(original, sympy.Integer(4))
+
+
 def test_verify_result_accepts_correct_solved_result() -> None:
     original = parse_equation("2x+3=11")
     result = solve(original, strategy="bfs")

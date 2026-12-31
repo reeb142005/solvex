@@ -209,7 +209,8 @@ def _divide_apply(state: EquationState) -> list[tuple[EquationState, str]]:
     lhs = sympy.cancel(state.lhs / coefficient)
     rhs = sympy.cancel(state.rhs / coefficient)
     explanation = (
-        f"Divide both sides by {sympy.sstr(coefficient)} to isolate x."
+        f"Divide both sides by {sympy.sstr(coefficient)} "
+        f"to isolate {state.var}."
     )
     return [(EquationState(lhs, rhs, state.var), explanation)]
 

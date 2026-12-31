@@ -38,6 +38,7 @@ class Response:
     verified: bool
     trace: list[str]
     search_stats: SearchStats | None
+    variable: str | None = None
     check_report: CheckReport | None = None
 
 
@@ -84,11 +85,12 @@ class TutorAgent:
                 steps=[],
                 message=(
                     "This equation is not supported; SolveX currently supports "
-                    "linear and quadratic equations in x."
+                    "linear and quadratic equations in one variable."
                 ),
                 verified=False,
                 trace=trace,
                 search_stats=None,
+                variable=str(equation.var),
             )
 
         if request.kind == "hint":
@@ -106,6 +108,7 @@ class TutorAgent:
                     verified=False,
                     trace=trace,
                     search_stats=None,
+                    variable=str(equation.var),
                 )
             except NotImplementedError:
                 trace.append("Hint generation is not implemented.")
@@ -118,6 +121,7 @@ class TutorAgent:
                     verified=False,
                     trace=trace,
                     search_stats=None,
+                    variable=str(equation.var),
                 )
             trace.append("Hint generation completed.")
             return Response(
@@ -129,6 +133,7 @@ class TutorAgent:
                 verified=True,
                 trace=trace,
                 search_stats=None,
+                variable=str(equation.var),
             )
 
         if request.kind == "check":
@@ -150,6 +155,7 @@ class TutorAgent:
                     verified=False,
                     trace=trace,
                     search_stats=None,
+                    variable=str(equation.var),
                 )
             trace.append("Student-work checking completed.")
             if report.first_error_index is None:
@@ -167,6 +173,7 @@ class TutorAgent:
                 verified=True,
                 trace=trace,
                 search_stats=None,
+                variable=str(equation.var),
                 check_report=report,
             )
 
@@ -189,6 +196,7 @@ class TutorAgent:
                 verified=False,
                 trace=trace,
                 search_stats=self._search_stats(result),
+                variable=str(equation.var),
             )
 
         trace.append(f"The {result.strategy.upper()} result was verified.")
@@ -204,6 +212,7 @@ class TutorAgent:
             verified=True,
             trace=trace,
             search_stats=self._search_stats(result),
+            variable=str(equation.var),
         )
 
     def _search_and_verify(

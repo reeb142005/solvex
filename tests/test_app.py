@@ -25,6 +25,26 @@ def test_solve_tab_shows_verified_steps_and_final_answer(
     assert any("Solution: x = 4" in element.value for element in app.success)
 
 
+@pytest.mark.parametrize(
+    ("equation", "answer"),
+    [("2y+3=11", "Solution: y = 4"), ("3(t-2)=t+4", "Solution: t = 5")],
+)
+def test_solve_tab_accepts_y_and_t(
+    equation: str, answer: str
+) -> None:
+    app = AppTest.from_file(str(APP_PATH)).run()
+    app.text_input(key="solve_equation").set_value(equation)
+    app.button(key="solve_button").click().run()
+
+    assert not app.exception
+    assert any(answer in element.value for element in app.success)
+    assert any(
+        f"Solving for: {equation[1] if equation.startswith('2') else 't'}"
+        in element.value
+        for element in app.caption
+    )
+
+
 def test_check_tab_shows_a_wrong_line_and_agent_diagnosis(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

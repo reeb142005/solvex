@@ -1,6 +1,7 @@
 """Hypothesis properties for exact linear-equation solving."""
 
 import sympy
+from string import ascii_lowercase
 from hypothesis import given, settings, strategies as st
 
 from solvex.parser import parse_equation
@@ -10,7 +11,9 @@ from solvex.verifier import verify_result
 
 
 @st.composite
-def equation_with_known_solution(draw: st.DrawFn) -> tuple[str, sympy.Rational]:
+def equation_with_known_solution(
+    draw: st.DrawFn,
+) -> tuple[str, sympy.Rational, str]:
     """Build a supported linear equation with one known exact solution."""
     integer_solutions = st.integers(min_value=-3, max_value=3).map(sympy.Integer)
     fractional_solutions = st.sampled_from(
@@ -22,6 +25,7 @@ def equation_with_known_solution(draw: st.DrawFn) -> tuple[str, sympy.Rational]:
         ]
     )
     x0 = draw(st.one_of(integer_solutions, fractional_solutions))
+    variable = draw(st.sampled_from(tuple(ascii_lowercase)))
 
     a = draw(st.integers(min_value=1, max_value=4)) * draw(st.sampled_from([-1, 1]))
     b = draw(st.integers(min_value=-4, max_value=4))
@@ -32,18 +36,20 @@ def equation_with_known_solution(draw: st.DrawFn) -> tuple[str, sympy.Rational]:
     d = a + nonzero_difference
     e = sympy.Rational(a) * (x0 + b) + c - d * x0
     equation = (
-        f"{a}*(x + ({b})) + ({c}) = {d}*x + ({sympy.sstr(e)})"
+        f"{a}*({variable} + ({b})) + ({c}) = "
+        f"{d}*{variable} + ({sympy.sstr(e)})"
     )
-    return equation, x0
+    return equation, x0, variable
 
 
 @settings(max_examples=100, deadline=None)
 @given(equation_with_known_solution())
 def test_generated_linear_equations_parse_solve_verify_and_agree(
-    generated: tuple[str, sympy.Rational],
+    generated: tuple[str, sympy.Rational, str],
 ) -> None:
-    text, x0 = generated
+    text, x0, variable = generated
     original = parse_equation(text)
+    assert original.var == sympy.Symbol(variable)
 
     astar_result = solve(original, "astar")
     assert astar_result.status is Status.SOLVED, text

@@ -18,6 +18,13 @@ def test_level_one_hides_rule_name_and_gives_next_move_goal() -> None:
     assert "move_term" not in hint.text
 
 
+@pytest.mark.parametrize("variable", ["x", "y", "z", "a", "t", "m"])
+def test_level_one_names_the_real_variable(variable: str) -> None:
+    hint = get_hint(parse_equation(f"2{variable}=8"), level=1)
+
+    assert f"Get {variable} by itself." == hint.text
+
+
 def test_level_two_names_rule_and_justification_without_result() -> None:
     hint = get_hint(parse_equation("2x+3=11"), level=2)
 

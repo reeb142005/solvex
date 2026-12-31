@@ -42,6 +42,27 @@ def test_hint_subcommand_prints_the_requested_level(
     assert "Next rule:" in capsys.readouterr().out
 
 
+@pytest.mark.parametrize(
+    ("equation", "variable", "answer"),
+    [
+        ("2y+3=11", "y", "Solution: y = 4"),
+        ("3(t-2)=t+4", "t", "Solution: t = 5"),
+    ],
+)
+def test_solve_subcommand_accepts_y_and_t(
+    equation: str,
+    variable: str,
+    answer: str,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    exit_code = cli.main(["solve", equation, "--strategy", "astar"])
+
+    output = capsys.readouterr().out
+    assert exit_code == 0
+    assert f"Solving for: {variable}" in output
+    assert answer in output
+
+
 def test_check_subcommand_accepts_repeated_lines(
     capsys: pytest.CaptureFixture[str],
 ) -> None:

@@ -1,5 +1,7 @@
 """Tests for equivalence-based student-work checking."""
 
+import pytest
+
 from solvex.student_checker import CheckReport, check_work
 
 
@@ -69,3 +71,24 @@ def test_original_parse_error_and_empty_work_are_reported() -> None:
     assert "original equation" in invalid_original.message
     assert empty_work.first_error_index is None
     assert "Submit one or more" in empty_work.message
+
+
+def test_different_student_variable_is_reported_friendly() -> None:
+    report = check_work("2y+3=11", ["2x=8"])
+
+    assert report.first_error_index == 0
+    assert not report.per_line[0].valid
+    assert "uses variable x" in report.message
+    assert "original equation uses y" in report.message
+
+
+@pytest.mark.parametrize("variable", ["x", "y", "z", "a", "t", "m"])
+def test_checker_accepts_any_single_letter_variable(variable: str) -> None:
+    report = check_work(
+        f"2{variable}+3=11",
+        [f"2{variable}=8", f"{variable}=4"],
+    )
+
+    assert report.first_error_index is None
+    assert all(line.valid for line in report.per_line)
+    assert f"final answer {variable} = 4 is correct" in report.message

@@ -2,6 +2,8 @@
 
 from dataclasses import dataclass
 
+import sympy
+
 from solvex.rules import RULES
 from solvex.search import SearchResult, solve
 from solvex.state import EquationState, Status, classify
@@ -21,7 +23,7 @@ class HintVerificationError(RuntimeError):
     """Raised when neither search result can be verified for hint generation."""
 
 
-def _hint_goal(rule_name: str, explanation: str) -> str:
+def _hint_goal(rule_name: str, explanation: str, variable: sympy.Symbol) -> str:
     """Describe the goal of the next move without naming its rule."""
     if rule_name == "distribute_brackets":
         return "Expand the brackets."
@@ -32,11 +34,11 @@ def _hint_goal(rule_name: str, explanation: str) -> str:
     if rule_name == "move_term":
         if "to the right" in explanation:
             return "Try to get the constants on the other side."
-        return "Try to get all the x terms on one side."
+        return f"Try to get all the {variable} terms on one side."
     if rule_name == "divide_by_coefficient":
-        return "Get x by itself."
+        return f"Get {variable} by itself."
     if rule_name == "swap_sides":
-        return "Put the side containing x on the left."
+        return f"Put the side containing {variable} on the left."
     if rule_name == "move_all_terms_left":
         return "Rewrite the quadratic with zero on the right."
     if rule_name == "factor_quadratic":
@@ -122,7 +124,11 @@ def get_hint(state: EquationState, level: int) -> Hint:
     if clamped_level == 1:
         return Hint(
             clamped_level,
-            _hint_goal(next_step.rule_name, next_step.explanation),
+            _hint_goal(
+                next_step.rule_name,
+                next_step.explanation,
+                state.var,
+            ),
             None,
         )
     if clamped_level == 2:

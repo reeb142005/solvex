@@ -154,7 +154,10 @@ def verify_result(
                     f"equation (lost: {lost_solutions}; added: {added_solutions})."
                 )
         elif value is None:
-            messages.append("The result says SOLVED but its final state is not x = value.")
+            messages.append(
+                "The result says SOLVED but its final state is not "
+                f"{original.var} = value."
+            )
         elif classify(final_state) is not Status.SOLVED:
             messages.append("The final state is not classified as a solved equation.")
         elif check_solution(original, value):

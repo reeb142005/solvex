@@ -81,6 +81,14 @@ def check_work(original_text: str, lines: list[str]) -> CheckReport:
             per_line.append(LineResult(index, line, False, message))
             return CheckReport(index, per_line, message)
 
+        if current.var != original.var:
+            message = (
+                f"Line {index + 1} uses variable {current.var}; "
+                f"the original equation uses {original.var}."
+            )
+            per_line.append(LineResult(index, line, False, message))
+            return CheckReport(index, per_line, message)
+
         step_check = check_step(previous, current)
         if not step_check.ok:
             diagnosis = diagnose(previous, current)
