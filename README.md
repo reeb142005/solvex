@@ -1,6 +1,8 @@
 # SolveX
 
 Project status: SolveX currently solves linear equations in one variable, where the variable can be any single letter. We are still working to improve it, and the latest version is always on our GitHub repository: https://github.com/reeb142005/solvex.git
+The first deterministic calculus domain is differentiation of common
+expressions. It does not claim to cover every possible mathematical subject.
 
 SolveX is a Python algebra tutor for supported equations in one variable. It
 searches explicit algebra transformation rules, then independently verifies
@@ -37,6 +39,12 @@ original equation.
 - **Optional photo input:** Local pix2tex recognizes formula text only. Review
   or edit the candidate text, explicitly copy it into the equation field, and
   press Solve separately before it is parsed.
+- **Differentiation:** The Differentiate tab accepts text or a picture and
+  supports common derivatives such as powers, sums, products, quotients,
+  trigonometric functions, exponentials, and logarithms. The deterministic
+  calculus pipeline verifies each derivative rule step. Whole-question pictures
+  use local EasyOCR; formula pictures use local pix2tex. Both OCR paths show
+  editable text before differentiation.
 
 ## Course concepts in the code
 
@@ -45,6 +53,7 @@ original equation.
 | Agents / PEAS | [`src/solvex/agent.py`](src/solvex/agent.py) | [`tests/test_agent.py`](tests/test_agent.py) |
 | Uninformed and informed search | [`src/solvex/search.py`](src/solvex/search.py), [`src/solvex/heuristic.py`](src/solvex/heuristic.py) | [`tests/test_search.py`](tests/test_search.py), [`tests/test_heuristic.py`](tests/test_heuristic.py) |
 | Logic and knowledge representation | [`src/solvex/state.py`](src/solvex/state.py), [`src/solvex/rules.py`](src/solvex/rules.py), [`src/solvex/verifier.py`](src/solvex/verifier.py) | [`tests/test_state.py`](tests/test_state.py), [`tests/test_rules.py`](tests/test_rules.py), [`tests/test_verifier.py`](tests/test_verifier.py) |
+| Deterministic calculus differentiation | [`src/solvex/calculus.py`](src/solvex/calculus.py) | [`tests/test_calculus.py`](tests/test_calculus.py) |
 
 ## Technology stack
 
@@ -54,6 +63,7 @@ original equation.
 - **Streamlit** for the interactive app.
 - **Matplotlib** for evaluation charts.
 - **pix2tex** as an optional local formula OCR dependency.
+- **EasyOCR** for local whole-question text recognition.
 - **pytest** and **Hypothesis** for tests.
 
 ## Installation
@@ -178,6 +188,9 @@ AI_USAGE.md                 AI-assisted work log
 - OCR is optional, may return LaTeX-like text that needs editing, and has not
   been measured on the required local image set. pix2tex installation and
   checkpoint downloads may require additional setup.
+- Calculus differentiation currently covers common powers, sums, products,
+  quotients, trigonometric, exponential, and logarithmic expressions. It does
+  not cover every possible mathematical subject or every symbol.
 
 ## Team
 

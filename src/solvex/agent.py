@@ -3,14 +3,14 @@
 from dataclasses import dataclass, field
 from typing import Callable, Literal
 
-from solvex import hints, student_checker
+from solvex import calculus, hints, student_checker
 from solvex.parser import ParseError, is_supported_equation, parse_equation
 from solvex.search import SearchResult, SearchStrategy, solve
 from solvex.state import EquationState, Status, Step, classify
 from solvex.student_checker import CheckReport
 from solvex.verifier import VerificationReport, verify_result
 
-RequestKind = Literal["solve", "hint", "check"]
+RequestKind = Literal["solve", "hint", "check", "differentiate"]
 SearchFunction = Callable[..., SearchResult]
 SearchStats = dict[str, int | float | str | bool]
 
@@ -40,6 +40,8 @@ class Response:
     search_stats: SearchStats | None
     variable: str | None = None
     check_report: CheckReport | None = None
+    calculus_steps: list[calculus.DerivativeStep] = field(default_factory=list)
+    calculus_final: str | None = None
 
 
 class TutorAgent:
@@ -57,6 +59,38 @@ class TutorAgent:
 
     def handle(self, request: Request) -> Response:
         """Handle a request without exposing unverified solver steps."""
+        if request.kind == "differentiate":
+            trace = ["Parsing the derivative question."]
+            try:
+                result = calculus.differentiate(request.equation)
+            except calculus.CalculusParseError as error:
+                trace.append(f"Derivative parsing failed: {error}")
+                return Response(
+                    ok=False,
+                    kind=request.kind,
+                    status=Status.UNSOLVED,
+                    steps=[],
+                    message=f"I couldn't understand that derivative question: {error}",
+                    verified=False,
+                    trace=trace,
+                    search_stats=None,
+                )
+            trace.append("Derivative rules and final expression were verified.")
+            return Response(
+                ok=True,
+                kind=request.kind,
+                status=Status.SOLVED,
+                steps=[],
+                message=f"Derivative: {result.problem.variable} = "
+                f"{result.final_expression}",
+                verified=True,
+                trace=trace,
+                search_stats=None,
+                variable=str(result.problem.variable),
+                calculus_steps=result.steps,
+                calculus_final=str(result.final_expression),
+            )
+
         trace = ["Parsing the equation."]
         try:
             equation = parse_equation(request.equation)

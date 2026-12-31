@@ -56,3 +56,20 @@ def test_recognize_equation_image_rejects_empty_model_output(
 
     with pytest.raises(ocr.OCRRecognitionError, match="no formula text"):
         ocr.recognize_equation_image(_png_bytes())
+
+
+def test_recognize_question_image_returns_whole_question_text(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        ocr,
+        "_load_text_ocr",
+        lambda: lambda _image: [
+            "Differentiate x^2",
+            "with respect to x",
+        ],
+    )
+
+    recognized = ocr.recognize_question_image(_png_bytes())
+
+    assert recognized == "Differentiate x^2\nwith respect to x"

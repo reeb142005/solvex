@@ -58,6 +58,12 @@ scale both sides by a variable-dependent expression, checks candidate roots
 by exact substitution, and confirms the reported solved, no-solution, or
 infinite-solution status.
 
+`src/solvex/calculus.py` is a separate deterministic differentiation pipeline.
+It parses common derivative text and LaTeX, builds common power/sum/product/
+quotient/chain/function rule steps, and independently compares each exact
+derivative target with SymPy differentiation. It does not use a language model
+and does not claim every mathematical subject.
+
 `tests/test_properties.py` uses Hypothesis to generate equations with known
 exact solutions and checks parsing, A* answers, verification, and agreement
 between BFS and A*.
@@ -86,6 +92,8 @@ selected skill; the sidebar displays each mastery probability and recommends
 the least-mastered skill.
 
 `src/solvex/cli.py` provides solve, hint, and student-work checking commands.
+It also provides a `differentiate` command for the deterministic calculus
+pipeline.
 `app.py` provides the matching three-mode Streamlit interface; both route
 requests through `TutorAgent`, which selects the requested search strategy.
 
@@ -99,3 +107,8 @@ in `evaluation/ocr_eval.py` expects five printed and five handwritten
 team-collected images plus their ground-truth manifest under
 `evaluation/ocr_test_images/`. If that dataset is absent, it writes a
 `not_run` report with no accuracy value.
+
+The Differentiate tab also uses local EasyOCR for a whole printed question.
+The OCR text is shown for editing. Formula pictures use pix2tex. Neither OCR
+path solves or verifies; the recognized text enters the calculus parser and
+deterministic derivative verifier.

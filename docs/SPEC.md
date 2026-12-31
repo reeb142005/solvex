@@ -22,6 +22,11 @@ Factorization is used when the quadratic factors into integer linear factors;
 otherwise the solver records the discriminant and applies the quadratic
 formula with exact SymPy values.
 
+The first deterministic calculus domain is differentiation. The
+Differentiate tab accepts text or a picture, supports common power, sum,
+product, quotient, trigonometric, exponential, and logarithmic derivatives,
+and verifies each rule step. This does not claim all mathematical subjects.
+
 Out of scope: inequalities, systems of equations, and word problems.
 Polynomials of degree greater than two are unsupported. Exact syntax,
 whitelist grammar, and supported fraction notation: **TODO**.
@@ -31,6 +36,7 @@ whitelist grammar, and supported fraction notation: **TODO**.
 | Mode | Inputs | Outputs |
 |---|---|---|
 | **Solve** | Equation text | A sequence of algebra steps with each step marked/treated as verified, followed by the solution classification: a value for the detected variable, no solution, or infinitely many solutions. Exact response format: **TODO**. |
+| **Differentiate** | A derivative question in text, or a formula/whole-question picture | Verified derivative rule steps and the final derivative. |
 | **Hint** | Equation text; hint level | A hint for progressing on that equation. Hint levels and how much information each reveals: **TODO**. |
 | **Check my work** | Equation text; student's ordered solution lines; skill being practiced | The first line that fails verification and a diagnosis. Line syntax and diagnosis categories: **TODO**. If no submitted line is wrong, report that all submitted lines were verified; handling an incomplete solution: **TODO**. Each submitted line also updates the selected skill's mastery estimate. |
 

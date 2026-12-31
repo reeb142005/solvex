@@ -3,3 +3,5 @@ pytest
 hypothesis
 streamlit
 matplotlib
+pix2tex
+easyocr

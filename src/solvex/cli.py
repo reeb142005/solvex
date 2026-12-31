@@ -42,6 +42,8 @@ def _build_parser() -> CLIArgumentParser:
     source = check_parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--line", action="append", dest="lines")
     source.add_argument("--file", type=Path)
+    differentiate_parser = commands.add_parser("differentiate")
+    differentiate_parser.add_argument("question")
     return parser
 
 
@@ -98,6 +100,21 @@ def _show_check_response(response: Response) -> int:
     return 0
 
 
+def _show_differentiate_response(response: Response) -> int:
+    """Print verified calculus derivative steps and the final derivative."""
+    if not response.ok or not response.verified:
+        print(response.message, file=sys.stderr)
+        return 2 if _is_unverified_refusal(response) else 1
+    if response.variable is not None:
+        print(f"Differentiating with respect to: {response.variable}")
+    for index, step in enumerate(response.calculus_steps, start=1):
+        print(f"{index}. {step.before} -> {step.after} [verified]")
+        print(f"   {step.explanation}")
+        print(f"   Why: {step.justification}")
+    print(response.message)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     """Run a SolveX command and return its process exit code."""
     parser = _build_parser()
@@ -132,6 +149,11 @@ def main(argv: list[str] | None = None) -> int:
             print(f"Solving for: {response.variable}")
         print(response.message)
         return 0
+    if args.command == "differentiate":
+        response = agent.handle(
+            Request(kind="differentiate", equation=args.question)
+        )
+        return _show_differentiate_response(response)
 
     if args.file is not None:
         try:

@@ -45,6 +45,40 @@ def test_solve_tab_accepts_y_and_t(
     )
 
 
+def test_differentiate_tab_shows_verified_derivative_steps() -> None:
+    app = AppTest.from_file(str(APP_PATH)).run()
+    app.text_input(key="derivative_question_input").set_value("d/dx(x^2)")
+    app.button(key="differentiate_button").click().run()
+
+    assert not app.exception
+    assert any("[verified]" in element.value for element in app.success)
+    assert any("Derivative: x = 2*x" in element.value for element in app.success)
+
+
+def test_derivative_ocr_confirmation_updates_text_input(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        solvex.ocr,
+        "recognize_question_image",
+        lambda _image_bytes: "Differentiate x^2 with respect to x",
+    )
+    app = AppTest.from_file(str(APP_PATH)).run()
+
+    app.file_uploader[1].upload("question.png", b"test image", "image/png").run()
+    app.button(key="recognize_derivative_image").click().run()
+    assert app.text_area(key="derivative_ocr_text").value == (
+        "Differentiate x^2 with respect to x"
+    )
+
+    app.button(key="confirm_derivative_ocr").click().run()
+
+    assert not app.exception
+    assert app.text_input(key="derivative_question_input").value == (
+        "Differentiate x^2 with respect to x"
+    )
+
+
 def test_check_tab_shows_a_wrong_line_and_agent_diagnosis(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

@@ -128,3 +128,23 @@ details are marked TODO rather than inferred.
 - **Trade-offs:** Words such as `sin` or `lambda` split into several letters
   and are rejected as multiple variables. Uppercase letters are rejected.
   Multi-letter variable names are out of scope.
+
+## D7 — Deterministic calculus derivatives
+
+- **ID:** D7
+- **Date:** 2026-12-31
+- **Decision:** Add a separate deterministic calculus module for common
+  derivatives. Keep the equation solver and verifier unchanged.
+- **Context:** The first requested non-equation domain is calculus
+  differentiation. A general-purpose “all maths” engine is not a finite
+  verifiable scope.
+- **Alternatives considered:** Use a language model for arbitrary maths;
+  call an unrestricted SymPy solve function; add every mathematical domain at
+  once.
+- **Why we chose this:** The deterministic module uses restricted parsing,
+  exact SymPy differentiation, and independent exact comparison for each
+  derivative rule step. It preserves the no-LLM architecture and the existing
+  equation pipeline.
+- **Trade-offs:** The initial calculus scope covers common power, sum,
+  product, quotient, trigonometric, exponential, and logarithmic expressions.
+  It does not cover every symbol or every mathematical subject.

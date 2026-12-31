@@ -24,3 +24,14 @@
 - Hint requests use `hints.get_hint` on a verified optimal path.
 - Check-my-work requests parse the original equation and each student line, then use `verifier.check_step` and MAL-RULE diagnosis.
 - No language-model component participates in solving, hinting, checking, or explanation.
+
+## Differentiate
+
+1. The user types a derivative question or uploads a picture.
+2. Whole-question pictures use local EasyOCR; formula pictures use local pix2tex.
+3. The recognized text is shown for editing.
+4. `calculus.parse_derivative_question` parses common d/dx, diff, derivative,
+   and natural-language forms.
+5. `calculus.differentiate` builds common derivative-rule steps.
+6. `calculus.verify_derivative_step` independently checks each exact derivative
+   target before the app or CLI displays it.

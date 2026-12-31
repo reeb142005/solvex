@@ -8,6 +8,7 @@ from solvex.ocr import (
     OCRRecognitionError,
     OCRUnavailable,
     recognize_equation_image,
+    recognize_question_image,
 )
 from solvex.state import Status
 from solvex.student_model import (
@@ -25,8 +26,8 @@ student_model = st.session_state.student_model
 
 agent = TutorAgent()
 
-solve_tab, hint_tab, check_tab = st.tabs(
-    ["Solve", "Hint", "Check my work"]
+solve_tab, differentiate_tab, hint_tab, check_tab = st.tabs(
+    ["Solve", "Differentiate", "Hint", "Check my work"]
 )
 
 with solve_tab:
@@ -130,6 +131,78 @@ with hint_tab:
             if response.variable is not None:
                 st.caption(f"Solving for: {response.variable}")
             st.info(response.message)
+
+with differentiate_tab:
+    st.subheader("Differentiate")
+    def confirm_derivative_ocr() -> None:
+        """Copy OCR text into the text input before it is instantiated."""
+        st.session_state["derivative_question_input"] = st.session_state[
+            "derivative_ocr_text"
+        ]
+
+    derivative_question = st.text_input(
+        "Derivative question",
+        key="derivative_question_input",
+        help="Try d/dx(x^2), diff(x^2,x), or differentiate x^2 with respect to x.",
+    )
+    uploaded_derivative_image = st.file_uploader(
+        "Optional derivative picture",
+        type=["png", "jpg", "jpeg", "webp"],
+        key="derivative_image",
+    )
+    if uploaded_derivative_image is not None:
+        ocr_mode = st.radio(
+            "Picture content",
+            ("Whole question", "Formula only"),
+            key="derivative_ocr_mode",
+        )
+        if st.button("Recognize picture", key="recognize_derivative_image"):
+            try:
+                with st.spinner("Recognizing the picture locally..."):
+                    if ocr_mode == "Whole question":
+                        recognized = recognize_question_image(
+                            uploaded_derivative_image.getvalue()
+                        )
+                    else:
+                        recognized = recognize_equation_image(
+                            uploaded_derivative_image.getvalue()
+                        )
+            except (OCRInputError, OCRRecognitionError, OCRUnavailable) as error:
+                st.error(str(error))
+            else:
+                st.session_state["derivative_ocr_text"] = recognized
+                st.info("Review or edit the recognized text before differentiating.")
+
+    if "derivative_ocr_text" in st.session_state:
+        st.text_area(
+            "Recognized derivative text",
+            key="derivative_ocr_text",
+        )
+        if st.button(
+            "Use confirmed picture text",
+            key="confirm_derivative_ocr",
+            on_click=confirm_derivative_ocr,
+        ):
+            pass
+
+    if st.button("Differentiate", key="differentiate_button"):
+        response = agent.handle(
+            Request(
+                kind="differentiate",
+                equation=st.session_state.get("derivative_question_input", ""),
+            )
+        )
+        if not response.ok or not response.verified:
+            st.error(response.message)
+        else:
+            st.caption(f"Differentiating with respect to: {response.variable}")
+            for index, step in enumerate(response.calculus_steps, start=1):
+                st.success(
+                    f"{index}. {step.before} -> {step.after} [verified]"
+                )
+                st.write(step.explanation)
+                st.caption(f"Why: {step.justification}")
+            st.success(response.message)
 
 with check_tab:
     check_equation = st.text_input("Equation", key="check_equation")

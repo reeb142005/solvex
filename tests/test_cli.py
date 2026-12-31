@@ -42,6 +42,18 @@ def test_hint_subcommand_prints_the_requested_level(
     assert "Next rule:" in capsys.readouterr().out
 
 
+def test_differentiate_subcommand_prints_verified_steps(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    exit_code = cli.main(["differentiate", "d/dx(x^2)"])
+
+    output = capsys.readouterr().out
+    assert exit_code == 0
+    assert "Differentiating with respect to: x" in output
+    assert "[verified]" in output
+    assert "Derivative: x = 2*x" in output
+
+
 @pytest.mark.parametrize(
     ("equation", "variable", "answer"),
     [

@@ -8,6 +8,8 @@ transformation rules and search, checks
 each step and the complete quadratic root set, and can provide hints or
 diagnose a student's work. A Bayesian Knowledge Tracing model estimates
 mastery for transformation skills.
+The deterministic calculus module supports common derivatives with exact
+SymPy verification; it is separate from the equation solver.
 
 ## Repository structure
 
