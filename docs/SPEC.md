@@ -44,15 +44,11 @@ whitelist grammar, and supported fraction notation: **TODO**.
 
 ## 5. Constraints
 
-- The language model may only reword or explain already-verified steps. It
-  never decides an answer or generates an unverified step for presentation.
 - Use exact rational arithmetic throughout; do not use floating-point numbers.
 - Whitelist input before parsing. Reject malformed or unsupported input.
 - Do not store or commit secrets in the repository. API credentials, if used,
   must be supplied outside version control.
-- The complete system must work offline without an API key. LLM integration is
-  optional and must not be required for solving, verification, hints, or work
-  checking.
+- The complete system works offline without an API key or network access.
 
 ## 6. Acceptance tests
 
@@ -105,15 +101,10 @@ latency and offline completion rate. Metric definitions and target values:
 - Breadth-first search (BFS) versus A* search over the same verified
   transformations; compare solution rate, search effort, and solution length.
 - A fixed-order rule solver without search; compare correctness and coverage.
-- LLM-only solver without machine verification, as an evaluation baseline
-  only. Compare answer and step correctness with the same independent step
-  verifier; it is not an allowed production decision-maker. Without an API key,
-  this baseline is skipped. Responses are cached under `evaluation/cache/` and
-  include the exact model name and generation date.
 
 `evaluation/run_eval.py` writes one row per problem and solver to
 `evaluation/results/results.csv`. It generates `summary.md` and the accuracy,
 search-effort, and step-validity charts from that CSV; `--quick` selects 15
 problems for a smoke run, stratified across all five difficulty/status tiers.
 The summary records the evaluation date, Python
-version, data seed, and configured LLM model.
+version and data seed.

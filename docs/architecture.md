@@ -41,15 +41,12 @@ evaluation set by constructing equations from exact `Fraction` solutions and
 quadratics from exact rational roots. The special cases cover contradictions,
 identities, and invalid inputs.
 
-`evaluation/baselines.py` exposes A*, BFS, fixed-order, and LLM-only solvers
+`evaluation/baselines.py` exposes A*, BFS, greedy, and fixed-order solvers
 through a shared `run(problem_text)` result. Every returned transition is
-judged by `verifier.check_step`; unparsable LLM steps are invalid. The
-deterministic no-search solver applies the first available successor in fixed
+judged by `verifier.check_step`. The deterministic no-search solver applies
+the first available successor in fixed
 priority order for linear equations; for quadratics it prioritizes factoring
 or the discriminant/formula path so it does not cycle between expansion and
-factoring. LLM results use Gemini at temperature zero and are cached in
-the git-ignored `evaluation/cache/` directory; without a key, that baseline
-reports a skip.
 
 `evaluation/run_eval.py` runs every baseline, or 15 stratified problems with
 `--quick`. It writes one CSV row per problem and solver, then derives the
@@ -88,17 +85,9 @@ transition. The Streamlit Check my work mode records line validity against the
 selected skill; the sidebar displays each mastery probability and recommends
 the least-mastered skill.
 
-`src/solvex/llm.py` optionally rewords verified step explanations using Google
-Gemini. Provider, API key, and model are read from `LLM_PROVIDER`,
-`LLM_API_KEY`, and `LLM_MODEL` via python-dotenv. No configured key means
-template explanations are used; injected clients support offline tests. Model
-responses are checked for new numeric literals, with rejected steps falling
-back to their stored explanations and contributing to the guardrail counter.
-
 `src/solvex/cli.py` provides solve, hint, and student-work checking commands.
 `app.py` provides the matching three-mode Streamlit interface; both route
-requests through `TutorAgent`, which selects the requested search strategy and
-optionally rewords verified solve steps.
+requests through `TutorAgent`, which selects the requested search strategy.
 
 `src/solvex/ocr.py` optionally uses local pix2tex to recognize formula text
 from an uploaded image. OCR has no connection to the parser, tutor agent, or

@@ -6,8 +6,7 @@ SolveX is a verified, step-by-step algebra tutor. It solves supported linear
 and quadratic equations with its own transformation rules and search, checks
 each step and the complete quadratic root set, and can provide hints or
 diagnose a student's work. A Bayesian Knowledge Tracing model estimates
-mastery for transformation skills. An optional LLM may only reword steps
-after verification.
+mastery for transformation skills.
 
 ## Repository structure
 
@@ -25,7 +24,6 @@ after verification.
 - `src/solvex/cli.py` — Command-line entry point.
 - `src/solvex/heuristic.py` — Search heuristics.
 - `src/solvex/hints.py` — Hint generation.
-- `src/solvex/llm.py` — Optional language-model integration.
 - `src/solvex/ocr.py` — Optional local equation-image text recognition.
 - `src/solvex/mal_rules.py` — Common incorrect rules for mistake diagnosis.
 - `src/solvex/parser.py` — Input parsing and validation.
@@ -84,15 +82,13 @@ Do not report a command as passing unless it has actually run successfully.
 
 ## Hard constraints
 
-1. The solving path must not call `sympy.solve` or any LLM. Solve equations
+1. The solving path must not call `sympy.solve`. Solve equations
    using SolveX's own rules and search.
 2. `verifier.py` is the only module allowed to call `sympy.solveset` as an
    independent solution oracle.
-3. LLM output may only reword already-verified steps; it must never choose,
-   derive, or alter the answer or an unverified transformation.
-4. Never commit secrets, credentials, or `.env` files. Keep only safe examples
+3. Never commit secrets, credentials, or `.env` files. Keep only safe examples
    such as `.env.example` in version control.
-5. Every new function needs a test.
+4. Every new function needs a test.
 
 ## Definition of done
 

@@ -33,21 +33,29 @@ details are marked TODO rather than inferred.
   `sympy.solve`.
 - **Context:** SolveX must produce explained, verifiable steps while finding
   equation solutions.
-- **Alternatives considered:** Call `sympy.solve` and generate steps; use LLM
-  answers.
+- **Alternatives considered:** Call `sympy.solve` and generate steps; use a
+  model-generated answer.
 - **Why we chose this:** The course requires search and logic, steps need
   explanations, and we need an independent verifier.
 - **Trade-offs:** TODO
 
-## D3 — LLM rewording only
+## D3 — Remove the language-model component
 
 - **ID:** D3
 - **Date:** TODO
-- **Decision:** Use the LLM only to reword verified steps.
-- **Context:** TODO
-- **Alternatives considered:** TODO
-- **Why we chose this:** TODO
-- **Trade-offs:** TODO
+- **Decision:** Remove the language-model component. It had been used only to
+  reword already-verified step explanations.
+- **Context:** The component made the app unstable and added no required
+  capability. Rule templates already provide the explanations shown to users.
+- **Alternatives considered:** Keep an optional reworder; use a model for
+  solving or hint generation; use a model for photo OCR.
+- **Why we chose this:** The core tutor already uses deterministic rules,
+  search, and independent verification. Removing the model eliminates API,
+  network, key, quota, and response-format failure paths without changing the
+  verified algebra pipeline.
+- **Trade-offs:** Explanations are limited to the stored rule templates and
+  cannot be stylistically reworded by a model. The local pix2tex photo OCR
+  remains a separate optional component and is not a language-model solver.
 
 ## D4 — Quadratic solution-set states
 
@@ -85,8 +93,8 @@ details are marked TODO rather than inferred.
   parsing or the whitelist.
 - **Context:** Photo input can reduce typing, but recognition mistakes must
   not silently become equations or influence an answer.
-- **Alternatives considered:** Send images to a vision-capable LLM; attempt to
-  parse or solve directly from the image.
+- **Alternatives considered:** Send images to a cloud vision service; attempt
+  to parse or solve directly from the image.
 - **Why we chose this:** Local OCR has no answer-generation role and needs no
   API key. The staged UI keeps equation parsing and solving behind the
   existing text input and explicit user action.

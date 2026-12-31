@@ -4,7 +4,7 @@ SolveX is a Python algebra tutor for supported equations in one variable. It
 searches explicit algebra transformation rules, then independently verifies
 the proposed steps and final result before showing them. Use it through the
 Streamlit app or command-line interface; the core tutor does not require an
-LLM or API key.
+API key.
 
 ## The problem we solve
 
@@ -28,10 +28,6 @@ original equation.
   final classification before presenting a Solve result. Unverified Solve
   steps are discarded; the agent retries with BFS if its first search result
   fails verification.
-- **Optional LLM explanations:** Google Gemini can reword already-verified
-  steps. It does not choose answers or transformations; without a configured
-  key, SolveX uses the stored explanations. Responses introducing new numeric
-  tokens fall back to those stored explanations.
 - **Skill mastery:** Check-my-work observations update Bayesian Knowledge
   Tracing estimates for algebra skills, shown in the Streamlit sidebar.
 - **Optional photo input:** Local pix2tex recognizes formula text only. Review
@@ -42,16 +38,9 @@ original equation.
 
 | Course concept | Implementation | Test or evidence |
 |---|---|---|
-| PEAS agent design and agent policy | [`src/solvex/agent.py`](src/solvex/agent.py) | [`tests/test_agent.py`](tests/test_agent.py) |
-| State-space search: BFS, A*, and greedy | [`src/solvex/search.py`](src/solvex/search.py) | [`tests/test_search.py`](tests/test_search.py) |
-| Heuristic search | [`src/solvex/heuristic.py`](src/solvex/heuristic.py) | [`tests/test_heuristic.py`](tests/test_heuristic.py); its estimate is not guaranteed admissible |
-| Knowledge representation and explicit rules | [`src/solvex/state.py`](src/solvex/state.py), [`src/solvex/rules.py`](src/solvex/rules.py) | [`tests/test_state.py`](tests/test_state.py), [`tests/test_rules.py`](tests/test_rules.py) |
-| Independent verification and logical constraints | [`src/solvex/verifier.py`](src/solvex/verifier.py) | [`tests/test_verifier.py`](tests/test_verifier.py) |
-| Rule-based diagnosis of common mistakes | [`src/solvex/mal_rules.py`](src/solvex/mal_rules.py), [`src/solvex/student_checker.py`](src/solvex/student_checker.py) | [`tests/test_mal_rules.py`](tests/test_mal_rules.py), [`tests/test_student_checker.py`](tests/test_student_checker.py) |
-| Bayesian reasoning / Knowledge Tracing | [`src/solvex/student_model.py`](src/solvex/student_model.py) | [`tests/test_student_model.py`](tests/test_student_model.py), [`tests/test_app.py`](tests/test_app.py) |
-| Property-based testing | [`tests/test_properties.py`](tests/test_properties.py) | Hypothesis generates equations with known exact solutions and checks parsing, solving, verification, and search agreement |
-| Empirical comparison of search and solver baselines | [`evaluation/baselines.py`](evaluation/baselines.py), [`evaluation/run_eval.py`](evaluation/run_eval.py) | [`tests/test_run_eval.py`](tests/test_run_eval.py), [`evaluation/results/summary.md`](evaluation/results/summary.md) |
-| Constrained language-model use | [`src/solvex/llm.py`](src/solvex/llm.py) | [`tests/test_llm.py`](tests/test_llm.py) |
+| Agents / PEAS | [`src/solvex/agent.py`](src/solvex/agent.py) | [`tests/test_agent.py`](tests/test_agent.py) |
+| Uninformed and informed search | [`src/solvex/search.py`](src/solvex/search.py), [`src/solvex/heuristic.py`](src/solvex/heuristic.py) | [`tests/test_search.py`](tests/test_search.py), [`tests/test_heuristic.py`](tests/test_heuristic.py) |
+| Logic and knowledge representation | [`src/solvex/state.py`](src/solvex/state.py), [`src/solvex/rules.py`](src/solvex/rules.py), [`src/solvex/verifier.py`](src/solvex/verifier.py) | [`tests/test_state.py`](tests/test_state.py), [`tests/test_rules.py`](tests/test_rules.py), [`tests/test_verifier.py`](tests/test_verifier.py) |
 
 ## Technology stack
 
@@ -60,8 +49,6 @@ original equation.
 - **SymPy** for symbolic expression operations and exact rational algebra.
 - **Streamlit** for the interactive app.
 - **Matplotlib** for evaluation charts.
-- **python-dotenv** and Python's standard-library HTTP client for optional
-  Google Gemini integration.
 - **pix2tex** as an optional local formula OCR dependency.
 - **pytest** and **Hypothesis** for tests.
 
@@ -92,11 +79,6 @@ Photo recognition is optional. Install it separately with
 `python -m pip install -e ".[ocr]"`. pix2tex brings additional PyTorch/model
 dependencies and downloads its model checkpoint when needed; setup can be
 platform-dependent.
-
-LLM explanations are also optional. Copy `.env.example` to `.env`, then set
-`LLM_PROVIDER` to `google` or `gemini`, and provide `LLM_API_KEY` and
-`LLM_MODEL`. Keep `.env` private; it is ignored by Git. Without a configured
-key, the core tutor uses its stored explanations.
 
 ## Run SolveX
 
@@ -141,24 +123,24 @@ dataset, it writes a `not_run` report rather than claiming an accuracy.
 ## Evaluation results
 
 The checked-in [evaluation summary](evaluation/results/summary.md) reports
-evaluation date **2026-12-31**, Python **3.14.6**, dataset seed **42**, and LLM
-model **not configured**. The following entries are copied from that summary;
+evaluation date **2026-12-31**, Python **3.14.6**, and dataset seed **42**.
+The following entries are copied from that summary;
 they are a selection, not recalculated aggregates.
 
 | Solver | Difficulty | Final-answer accuracy | Step validity rate | Average steps | Nodes expanded (avg) | Average time (ms) | Unverified outputs shown |
 |---|---|---:|---:|---:|---:|---:|---:|
-| astar | easy | 30/30 (100.0%) | 30/30 (100.0%) | 1.00 | 1.00 | 2.54 | 0 |
-| astar | hard | 30/30 (100.0%) | 90/90 (100.0%) | 3.00 | 7.30 | 24.73 | 0 |
-| astar | quadratic | 20/20 (100.0%) | 39/39 (100.0%) | 1.95 | 1.95 | 12.16 | 0 |
-| bfs | hard | 30/30 (100.0%) | 90/90 (100.0%) | 3.00 | 9.40 | 17.43 | 0 |
-| fixed_order | hard | 30/30 (100.0%) | 119/119 (100.0%) | 3.97 | n/a | 3.67 | 0 |
-| astar | special | 6/6 (100.0%) | n/a | 0.00 | 0.00 | 0.79 | 0 |
-| llm_only | easy | n/a | n/a | n/a | n/a | n/a | 0 |
+| astar | easy | 30/30 (100.0%) | 30/30 (100.0%) | 1.00 | 1.00 | 6.83 | 0 |
+| astar | hard | 30/30 (100.0%) | 90/90 (100.0%) | 3.00 | 7.30 | 66.42 | 0 |
+| astar | quadratic | 20/20 (100.0%) | 39/39 (100.0%) | 1.95 | 1.95 | 14.77 | 0 |
+| bfs | hard | 30/30 (100.0%) | 90/90 (100.0%) | 3.00 | 9.40 | 42.64 | 0 |
+| greedy | hard | 30/30 (100.0%) | 119/119 (100.0%) | 3.97 | 3.97 | 28.42 | 0 |
+| fixed_order | hard | 30/30 (100.0%) | 119/119 (100.0%) | 3.97 | n/a | 9.36 | 0 |
+| astar | special | 6/6 (100.0%) | n/a | 0.00 | 0.00 | 1.01 | 0 |
 
 Charts generated from the same evaluation data:
 
 - [Accuracy by difficulty](evaluation/results/accuracy_by_difficulty.png)
-- [A* vs BFS expanded nodes](evaluation/results/nodes_expanded_astar_vs_bfs.png)
+- [A*, BFS, and greedy expanded nodes](evaluation/results/nodes_expanded_astar_vs_bfs.png)
 - [Step validity by solver](evaluation/results/step_validity_by_solver.png)
 
 ## Project structure
@@ -188,9 +170,6 @@ AI_USAGE.md                 AI-assisted work log
 - Check-my-work diagnoses cover common mistakes, not every possible error.
   Parsing can simplify bracket structure, which may limit recognition of some
   partial-distribution mistakes.
-- Gemini explanations require an API key and network access. The numeric-token
-  guardrail is a check on rewordings, not a proof that every sentence is
-  mathematically faithful.
 - OCR is optional, may return LaTeX-like text that needs editing, and has not
   been measured on the required local image set. pix2tex installation and
   checkpoint downloads may require additional setup.
